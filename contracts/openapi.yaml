@@ -1,0 +1,28 @@
+openapi: 3.0.3
+
+info:
+    title: Cronks Platform API
+    version: 1.0.0
+    description: API documentation for Cronks Platform
+
+paths:
+    /api/v1/health:
+        get:
+            summary: Health check
+            operationId: getHealth
+            tags:
+                - System
+            responses:
+                "200":
+                    description: API is healthy
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                properties:
+                                    status:
+                                        type: string
+                                        example: healthy
+                                    message:
+                                        type: string
+                                        example: Cronks Platform is running
