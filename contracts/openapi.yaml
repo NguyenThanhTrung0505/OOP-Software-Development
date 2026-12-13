@@ -1,0 +1,11 @@
+openapi: 3.0.3
+info:
+    title: Cronks Platform API
+    version: 1.0.0
+paths:
+    /api/v1/health:
+        get:
+            summary: Health check
+            responses:
+                "200":
+                    description: OK

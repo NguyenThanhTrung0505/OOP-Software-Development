@@ -1,0 +1,30 @@
+# review các cấu hình chung ở thư mục gốc
+* @NguyenThanhTrung0505 @immaEdward
+
+# Hạ tầng Docker, CI/CD, Database chung & API Contract (B1 chủ trì)
+/.github/ @NguyenThanhTrung0505
+/docker-compose.yml @NguyenThanhTrung0505 @Dustsans1001010101
+/infra/ @NguyenThanhTrung0505 @Dustsans1001010101
+/db/database.sql @NguyenThanhTrung0505 @Dustsans1001010101
+/contracts/openapi.yaml @NguyenThanhTrung0505
+
+# Services
+/services/api-gateway/ @NguyenThanhTrung0505
+/services/core-market-service/ @NguyenThanhTrung0505
+
+# Phân quyền chi tiết bên trong core-market-service
+/services/core-market-service/src/routes/market* @Dustsans1001010101 @NguyenThanhTrung0505
+/services/core-market-service/src/controller/market* @Dustsans1001010101 @NguyenThanhTrung0505
+/services/core-market-service/src/services/market* @Dustsans1001010101 @NguyenThanhTrung0505
+/services/core-market-service/src/repositories/market* @Dustsans1001010101 @NguyenThanhTrung0505
+/services/core-market-service/src/middlewares/audit* @Dustsans1001010101 @NguyenThanhTrung0505
+
+/services/iot-service/ @Dustsans1001010101
+/services/ai-merchant-service/ @immaEdward
+
+# Clients
+/clients/unity-game/ @nguyenthanhtrung220906-cyber @Kong-Tommy
+/clients/web-portal/ @nguyenthanhsang291121-source
+
+# Tài liệu LaTeX
+/docs-latex/ @immaEdward @NguyenThanhTrung0505 @Dustsans1001010101 @nguyenthanhsang291121-source @Kong-Tommy @nguyenthanhtrung220906-cyber
