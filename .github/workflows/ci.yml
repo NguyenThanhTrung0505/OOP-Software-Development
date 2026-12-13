@@ -8,15 +8,16 @@ on:
 
 jobs:
     # Kiểm tra chuẩn OpenAPI Contract
-    validate-openapi:
-        name: Validate OpenAPI Contract
-        runs-on: ubuntu-latest
-        steps:
-            - uses: actions/checkout@v4
-            - name: Lint contracts/openapi.yaml
-              uses: char0n/swagger-editor-validate@v1
-              with:
-                  definition-file: contracts/openapi.yaml
+validate-openapi:
+    name: Validate OpenAPI Contract
+    runs-on: ubuntu-latest
+    steps:
+        - uses: actions/checkout@v4
+        - uses: actions/setup-node@v4
+          with:
+              node-version: "20"
+        - name: Validate contracts/openapi.yaml
+          run: npx --yes @apidevtools/swagger-cli validate contracts/openapi.yaml
 
     # Kiểm tra Schema SQL (Postgres 16 + TimescaleDB)
     validate-database:
