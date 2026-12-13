@@ -1,0 +1,97 @@
+services:
+    db:
+        image: timescale/timescaledb:latest-pg16
+        container_name: cronks-db
+        restart: unless-stopped
+        environment:
+            POSTGRES_DB: ${DB_NAME:-cronks_db}
+            POSTGRES_USER: ${DB_USER:-cronks}
+            POSTGRES_PASSWORD: ${DB_PASSWORD:-cronks_secret}
+        ports:
+            - "${DB_PORT:-5432}:5432"
+        volumes:
+            - cronks_pg_data:/var/lib/postgresql/data
+            - ./db/database.sql:/docker-entrypoint-initdb.d/01_database.sql:ro
+        healthcheck:
+            test:
+                [
+                    "CMD-SHELL",
+                    "pg_isready -U ${DB_USER:-cronks} -d ${DB_NAME:-cronks_db}",
+                ]
+            interval: 5s
+            timeout: 5s
+            retries: 5
+        networks:
+            - cronks-net
+
+    # Redis
+    redis:
+        image: redis:7-alpine
+        container_name: cronks-redis
+        restart: unless-stopped
+        command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-cronks_redis_secret}
+        ports:
+            - "${REDIS_PORT:-6379}:6379"
+        volumes:
+            - cronks_redis_data:/data
+        healthcheck:
+            test:
+                [
+                    "CMD",
+                    "redis-cli",
+                    "-a",
+                    "${REDIS_PASSWORD:-cronks_redis_secret}",
+                    "ping",
+                ]
+            interval: 5s
+            timeout: 3s
+            retries: 5
+        networks:
+            - cronks-net
+
+    # Eclipse Mosquitto 2 (MQTT Broker cho cảm biến & thiết bị IoT)
+    mosquitto:
+        image: eclipse-mosquitto:2
+        container_name: cronks-mosquitto
+        restart: unless-stopped
+        ports:
+            - "${MQTT_PORT:-1883}:1883"
+            - "${MQTT_WS_PORT:-9001}:9001"
+        volumes:
+            - ./infra/mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+            - cronks_mosquitto_data:/mosquitto/data
+            - cronks_mosquitto_log:/mosquitto/log
+        healthcheck:
+            test:
+                [
+                    "CMD-SHELL",
+                    "mosquitto_sub -t '$$SYS/broker/uptime' -C 1 -i healthcheck -W 3 || exit 1",
+                ]
+            interval: 10s
+            timeout: 5s
+            retries: 3
+        networks:
+            - cronks-net
+
+    # Prism Mock Server (Sinh API giả lập từ contracts/openapi.yaml cho Unity & Web)
+    mock-api:
+        image: stoplight/prism:5
+        container_name: cronks-mock-api
+        profiles: ["mock"]
+        command: mock -h 0.0.0.0 -p 4010 /contracts/openapi.yaml
+        ports:
+            - "${MOCK_API_PORT:-4010}:4010"
+        volumes:
+            - ./contracts/openapi.yaml:/contracts/openapi.yaml:ro
+        networks:
+            - cronks-net
+
+volumes:
+    cronks_pg_data:
+    cronks_redis_data:
+    cronks_mosquitto_data:
+    cronks_mosquitto_log:
+
+networks:
+    cronks-net:
+        driver: bridge
