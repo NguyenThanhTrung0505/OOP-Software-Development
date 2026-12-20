@@ -23,3 +23,6 @@ venv/
 *.synctex.gz
 .DS_Store
 Thumbs.db
+# Unity generated solution files
+/clients/unity-game/*.slnx
+/clients/unity-game/.vs/
