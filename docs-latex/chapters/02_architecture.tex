@@ -1,0 +1,221 @@
+\section{Kiến trúc hệ thống}
+
+\subsection{Tổng quan thành phần}
+
+Cronks là hệ thống microservice gồm ứng dụng Unity cho game, Web portal cho
+quản trị/người dùng, API Gateway bằng Node.js/Express, cơ sở dữ liệu PostgreSQL
+kết hợp TimescaleDB, Redis, MQTT broker và ba nhóm dịch vụ nghiệp vụ:
+\texttt{core-market-service}, \texttt{iot-service} và
+\texttt{ai-merchant-service}.
+
+\begin{center}
+\small
+\begin{tabular}{|p{3.5cm}|p{5.3cm}|p{5.1cm}|}
+\hline
+\textbf{Thành phần} & \textbf{Vai trò trong dự án} & \textbf{Trạng thái hiện tại} \\ \hline
+Unity và Web portal &
+Client game và quản trị, gọi API qua \texttt{/api/v1} &
+Thư mục client đã có trong workspace; hợp đồng chung tại OpenAPI \\ \hline
+\texttt{api-gateway} &
+Điểm vào HTTP, xác thực JWT, OTP, OAuth, refresh token, RBAC và giới hạn tốc độ &
+Đã triển khai \texttt{server.js}, route/auth và middleware \\ \hline
+\texttt{core-market-service} &
+Luật game, vật phẩm, quest, market và redemption &
+Thư mục nguồn hiện có; chưa nối route từ Gateway trong mã hiện tại \\ \hline
+\texttt{iot-service} &
+Nhận dữ liệu sensor, quản lý thiết bị và đồng bộ trạng thái game &
+Thư mục nguồn hiện có; chưa có route proxy được nối trong Gateway \\ \hline
+\texttt{ai-merchant-service} &
+Gợi ý cây trồng, định giá và tư vấn thương mại &
+Thư mục nguồn hiện có; hợp đồng còn ở mức khung \\ \hline
+PostgreSQL/TimescaleDB &
+Lưu dữ liệu Core và chuỗi dữ liệu cảm biến &
+Khởi tạo bằng \texttt{db/database.sql} qua Docker \\ \hline
+Redis &
+Hỗ trợ cache/hạ tầng runtime &
+Đã khai báo trong Docker Compose \\ \hline
+Mosquitto &
+Broker MQTT cho thiết bị cảm biến &
+Đã khai báo trong Docker Compose \\ \hline
+Prism &
+Sinh mock API theo \texttt{contracts/openapi.yaml} &
+Profile \texttt{mock}, cổng mặc định \texttt{4010} \\ \hline
+\end{tabular}
+\end{center}
+
+Hiện Docker Compose mới khai báo cơ sở dữ liệu, Redis, Mosquitto và mock API;
+\texttt{api-gateway} chưa được thêm thành service trong compose. Khi chạy cục bộ,
+Gateway được khởi động riêng bằng \texttt{npm start} hoặc \texttt{npm run dev}
+trong thư mục \texttt{services/api-gateway}.
+
+\subsection{Luồng request}
+
+Gateway chạy Express trên tiền tố \texttt{/api/v1}. Middleware global áp dụng
+\texttt{helmet}, CORS, gán request ID, phân tích JSON/cookie và giới hạn tốc độ
+toàn cục. Luồng một request cần xác thực được mô tả như sau:
+\[
+\texttt{Client}
+\rightarrow \texttt{/api/v1}
+\rightarrow \texttt{requestId}
+\rightarrow \texttt{verifyToken}
+\rightarrow \texttt{authorizeRoles (nếu có)}
+\rightarrow \texttt{controller/proxy}.
+\]
+
+\texttt{root.routes.js} đăng ký \texttt{/auth} trước middleware
+\texttt{verifyToken}. Các route ngoài nhóm Auth được kiểm tra bởi middleware
+trong \texttt{verify.middleware.js}. Trong mã hiện tại, route
+\texttt{/auth/admin/register} là route rõ ràng có RBAC \texttt{admin};
+các route nghiệp vụ sang core/IoT/AI chưa được đăng ký đầy đủ trong root router.
+
+\subsection{Dữ liệu chạy trong Docker}
+
+Docker Compose tạo TimescaleDB tại cổng host mặc định \texttt{5433}, Redis tại
+\texttt{6379} và Mosquitto tại \texttt{1883}/\texttt{9001}. Volume
+\texttt{cronks\_pg\_data} giữ dữ liệu PostgreSQL; script
+\texttt{db/database.sql} được mount vào thư mục khởi tạo của container database.
+
+Mock API Prism chạy bằng profile \texttt{mock} trên cổng \texttt{4010}:
+\begin{verbatim}
+docker compose --profile mock up mock-api
+\end{verbatim}
+Prism đọc \texttt{contracts/openapi.yaml} trực tiếp ở thư mục gốc của hợp đồng
+và không tự thêm tiền tố \texttt{/api/v1}. Do đó client phải cấu hình base URL
+tương ứng theo môi trường.
+
+\section{API Gateway và bảo mật}
+
+\subsection{Trách nhiệm của Gateway}
+
+Gateway hiện thực các cross-cutting concern sau:
+\begin{itemize}
+  \item Đăng ký, xác thực email bằng OTP, đăng nhập, làm mới và thu hồi token.
+  \item Đăng nhập Google, quên mật khẩu, đặt lại/chuyển đổi mật khẩu.
+  \item Kiểm tra access token và trạng thái tài khoản (\texttt{active}).
+  \item Kiểm tra vai trò \texttt{player}, \texttt{farmer} và \texttt{admin}.
+  \item Giới hạn tốc độ theo nhóm Auth và giới hạn toàn cục.
+  \item Gán request ID dưới dạng UUID, theo header \texttt{X-Request-Id}.
+  \item Chuẩn hóa lỗi qua error handler; logic game vẫn thuộc dịch vụ nghiệp vụ.
+\end{itemize}
+
+\subsection{Access token và Refresh token}
+
+Access token là JWT HS256 do \texttt{jsonwebtoken} ký, với claim
+\texttt{sub} là UUID người dùng và \texttt{role} là vai trò:
+\begin{verbatim}
+{ "sub": "<user-id>", "role": "player|farmer|admin" }
+\end{verbatim}
+Thời hạn access token lấy từ biến môi trường
+\texttt{ACCESS\_TOKEN\_EXPIRES}. Trong mã đăng nhập, trường phản hồi
+\texttt{expiresIn} được trả cố định là 900 giây, nên cần đối chiếu với cấu hình
+thực tế \texttt{ACCESS\_TOKEN\_EXPIRES} khi đóng hợp đồng.
+
+Refresh token được sinh bởi \texttt{crypto.randomBytes(64)} và biểu diễn bằng
+chuỗi hex. Mẫu băm SHA-256 của chuỗi này được lưu trong bảng
+\texttt{refresh\_tokens}; refresh token gốc không được lưu trực tiếp.
+Hai token cùng chuỗi phiên có cùng \texttt{familyId}.
+
+\subsection{Refresh Token Rotation}
+
+Khi làm mới token, implementation thực hiện:
+\begin{enumerate}
+  \item Tra refresh token theo SHA-256 trong cơ sở dữ liệu.
+  \item Kiểm tra token chưa thu hồi và chưa hết hạn.
+  \item Tạo refresh token mới trong cùng \texttt{familyId}.
+  \item Thu hồi token cũ bằng \texttt{revokedAt} và lưu
+  \texttt{replacedById}; cập nhật diễn ra trong transaction.
+  \item Nếu token đã thu hồi được dùng lại, thu hồi toàn bộ family.
+  \item Nếu tài khoản không tồn tại, bị xóa hoặc không ở trạng thái
+  \texttt{active}, thu hồi family.
+\end{enumerate}
+Các hành vi trên đúng với cơ chế rotation/reuse detection đã triển khai trong
+\texttt{auth.service.js} và \texttt{auth.repository.js}.
+
+\subsection{RBAC hiện tại}
+
+RBAC theo vai trò được thực hiện bởi \texttt{authorizeRoles(...allowedRoles)}.
+Middleware kiểm tra \texttt{req.user.role} do \texttt{verifyToken} lấy lại từ
+bảng \texttt{users}, không tin role do client gửi.
+
+\begin{center}
+\small
+\begin{tabular}{|p{3cm}|p{10cm}|}
+\hline
+\textbf{Vai trò} & \textbf{Quyền đã khai báo trong implementation} \\ \hline
+\texttt{player} & Vai trò mặc định khi đăng ký; truy cập tài nguyên game/player. \\ \hline
+\texttt{farmer} & Vai trò trong DB và JWT; quyền route IoT chưa có route cụ thể. \\ \hline
+\texttt{admin} & Được phép gọi \texttt{/auth/admin/register}. \\ \hline
+\end{tabular}
+\end{center}
+
+Hiện \texttt{admin/register} là hạng mục RBAC đã được gắn middleware cụ thể.
+Các ma trận route game, IoT, market và AI trong tài liệu thiết kế chỉ là mục tiêu
+phân quyền; chúng cần được gắn \texttt{authorizeRoles} hoặc kiểm tra nghiệp vụ khi
+các route đó được triển khai.
+
+RBAC tại Gateway là kiểm tra mức vai trò; quyền trên tài nguyên cụ thể
+(ví dụ người chơi chỉ truy cập plot của mình) thuộc dịch vụ nghiệp vụ.
+Gateway không thay thế authorization theo đối tượng.
+
+\subsection{Bảo mật đăng nhập}
+
+Mật khẩu được băm bằng bcryptjs. Đăng nhập sai làm tăng
+\texttt{failedLoginAttempts}; số lần tối đa và thời gian khóa đọc từ
+\texttt{MAX\_FAILED\_LOGIN\_ATTEMPTS} và \texttt{ACCOUNT\_LOCK\_DURATION}.
+Trong implementation hiện tại, tài khoản vượt ngưỡng bị khóa tạm và phản hồi
+đăng nhập thành thông báo chung để giảm rò rỉ sự tồn tại của tài khoản.
+
+OTP đăng ký/đặt lại mật khẩu được lưu dưới dạng băm; OTP có thời hạn,
+số lần thử và cooldown gửi lại. Google OAuth lưu định danh qua
+\texttt{user\_identities} với provider \texttt{google}.
+
+\subsection{Tin cậy giữa Gateway và dịch vụ nội bộ}
+
+\texttt{createServiceProxy} đã cung cấp proxy bằng
+\texttt{http-proxy-middleware} và gắn \texttt{x-user-id},
+\texttt{x-user-role}, \texttt{x-request-id} cho request phía sau. Tuy nhiên,
+tại thời điểm tài liệu này, root router chưa đăng ký route proxy thực tế đến
+\texttt{core-market-service}, \texttt{iot-service} hay
+\texttt{ai-merchant-service}.
+
+Khi wiring route được hoàn tất, dịch vụ phía sau cần loại bỏ header do client
+gửi, chỉ tin header do Gateway tạo và không public cổng nội bộ ra Internet.
+Đây là yêu cầu triển khai chưa được chứng minh bởi code root router hiện tại,
+không nên trình bày như một cơ chế đã hoàn tất.
+
+\section{Hợp đồng API và mức triển khai}
+
+OpenAPI 3.0.3 tại \texttt{contracts/openapi.yaml} là hợp đồng chung cho Unity,
+Web, Gateway và các dịch vụ. Phiên bản hợp đồng hiện tại là \texttt{0.2.0},
+trạng thái \texttt{draft}; các endpoint Marketplace, Redemption và AI đang đánh dấu
+\texttt{tbd}.
+
+\subsection{Quy ước hợp đồng}
+\begin{itemize}
+  \item Gateway dùng tiền tố \texttt{/api/v1}; thay đổi phá vỡ tương thích cần tăng major.
+  \item Request/response JSON dùng camelCase; enum giữ chuỗi theo DB/OpenAPI.
+  \item Thời gian dùng ISO 8601 UTC; số coin, XP, giá và số lượng là số nguyên.
+  \item Endpoint bảo vệ dùng \texttt{Authorization: Bearer <accessToken>}.
+  \item Phân trang và cursor áp dụng khi service có danh sách lớn.
+\end{itemize}
+
+\subsection{Khác biệt cần đồng bộ}
+
+OpenAPI và implementation cần được đối chiếu trước khi release:
+\begin{itemize}
+  \item OpenAPI đặt \texttt{/me}, trong khi implementation hiện đặt hồ sơ tại
+  \texttt{/auth/me} và \texttt{/auth/me} bằng PATCH.
+  \item OpenAPI mô tả \texttt{/auth/logout} không cần access token, trong khi
+  route implementation gắn \texttt{verifyToken}.
+  \item OpenAPI mô tả envelope lỗi dạng \texttt{error.code/message/details/requestId},
+  còn implementation trả \texttt{status/message/statusCode/data} và error có
+  \texttt{status}, \texttt{message}, \texttt{statusCode}, \texttt{stack}.
+  \item Một số route implementation OTP, OTP reset, đổi mật khẩu và Google chưa
+  có trong phần Auth baseline của OpenAPI hoặc cần bổ sung đầy đủ schema.
+  \item Các route core/IoT trong OpenAPI chưa tương ứng route proxy trong
+  \texttt{root.routes.js}; đây là kế hoạch integration, chưa phải luồng hoạt động.
+\end{itemize}
+
+Mock API được dùng để phát triển Unity/Web song song. Các kiểm thử hợp đồng
+cần kiểm tra cả \texttt{statusCode} thực tế của Gateway, tránh giả định rằng
+Prism và Gateway trả cùng một envelope cho đến khi hợp đồng được sửa thống nhất.

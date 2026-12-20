@@ -1,0 +1,89 @@
+\section{API Gateway, JWT va RBAC trong W1-W2}
+
+\subsection{Định tuyến và middleware}
+
+API Gateway được triển khai bằng Express tại \texttt{services/api-gateway}.
+Gateway gắn tiền tố \texttt{/api/v1}, ap dung giới hạn tốc độ toàn cục
+(\texttt{GLOBAL\_RATE\_MAX}/\texttt{GLOBAL\_TIME}), middleware gán mã truy vết,
+helmet, CORS, phân tích JSON và quản lý cookie. Mọi route Auth được đăng ký dưới
+\texttt{/api/v1/auth}; các route còn lại đi qua \texttt{verifyToken} trước khi
+được reverse proxy đến dịch vụ nghiệp vụ.
+
+Chuỗi middleware cho route cần bảo vệ là:
+\[
+\texttt{requestId}
+\rightarrow \texttt{verifyToken}
+\rightarrow \texttt{authorizeRoles}
+\rightarrow \texttt{controller/proxy}.
+\]
+
+\begin{itemize}
+  \item \texttt{requestIdMiddleware} tạo hoặc kế thừa \texttt{X-Request-Id}.
+  \item \texttt{verifyToken} kiểm tra Bearer token, giải mã JWT và tra tài khoản trong DB.
+  \item \texttt{authorizeRoles} so vai trò trong \texttt{req.user.role} với danh sách role được phép.
+  \item \texttt{createServiceProxy} chuyển tiếp request và gắn header nội bộ
+  \texttt{x-user-id}, \texttt{x-user-role}, \texttt{x-request-id}.
+\end{itemize}
+
+\subsection{Cơ chế JWT}
+
+Access token được ký bằng \texttt{jsonwebtoken} với thuật toán HS256. Claim
+quan trọng gồm \texttt{sub} là UUID người dùng và \texttt{role} là một trong
+\texttt{player}, \texttt{farmer}, \texttt{admin}. Thời hạn access token lấy từ
+\texttt{ACCESS\_TOKEN\_EXPIRES}; secret lấy từ biến môi trường
+\texttt{ACCESS\_TOKEN\_SECRET}.
+
+Refresh token không phải JWT. Server sinh chuỗi 64 byte hex bằng
+\texttt{crypto.randomBytes(64)} và chỉ lưu SHA-256 trong \texttt{refresh\_tokens}.
+Trong hoạt động làm mới:
+\begin{enumerate}
+  \item Kiểm tra refresh token tồn tại, chưa hết hạn và chưa bị thu hồi.
+  \item Trong giao dịch DB, đánh dấu token hiện tại bằng \texttt{revoked\_at}.
+  \item Tạo access token và refresh token mới cùng \texttt{family\_id}.
+  \item Nếu phát hiện token đã thu hồi được dùng lại, thu hồi toàn bộ family.
+\end{enumerate}
+
+\subsection{RBAC}
+
+Ba vai trò được định nghĩa bởi \texttt{USER\_ROLE}:
+\begin{center}
+\small
+\begin{tabular}{|p{3cm}|p{10cm}|}
+\hline
+\textbf{Vai trò} & \textbf{Quyền mức route} \\ \hline
+\texttt{player} & Thao tác game, inventory, nhiệm vụ và marketplace. \\ \hline
+\texttt{farmer} & Quản lý khu dat vật lý, lô trong và dữ liệu IoT được phép. \\ \hline
+\texttt{admin} & Đăng ký tài khoản quản trị, duyệt đổi thưởng và cấu hình hệ thống. \\ \hline
+\end{tabular}
+\end{center}
+
+Route \texttt{/auth/admin/register} yêu cầu \texttt{verifyToken} rồi
+\texttt{authorizeRoles(USER\_ROLE.a)}. RBAC được coi là kiểm tra thô theo vai trò;
+quyền theo đối tượng cụ thể, ví dụ một người dùng có quyền truy cập ô đất hay đơn
+đổi thưởng nào, thuộc service nghiệp vụ và được kiểm tra sau khi Gateway xác thực.
+
+\subsection{Định dạng lỗi và truy vết}
+
+Exception được chuẩn hóa qua \texttt{errors.helper.js} và \texttt{errorHandler}.
+Lỗi xác thực trả 401, lỗi quyền trả 403, dữ liệu sai schema trả 400,
+trùng tài nguyên trả 409 và giới hạn tốc độ trả 429. \texttt{requestId} được
+truyền xuyên Gateway, proxy và các log để hỗ trợ truy vết.
+
+\subsection{Ma trận hoàn tất W1-W2}
+\begin{center}
+\small
+\begin{tabular}{|p{5.2cm}|p{6.2cm}|p{2.2cm}|}
+\hline
+\textbf{Hạng mục} & \textbf{Kết quả} & \textbf{Trạng thái} \\ \hline
+ERD Core DB & 44 bảng, 2 schema, enum, ledger và TimescaleDB & Hoàn tất \\ \hline
+OpenAPI & \texttt{openapi.yaml} 0.2.0, baseline Auth/Game/IoT & Hoàn tất phạm vi W1-W2 \\ \hline
+API Gateway & Express, tiền tố \texttt{/api/v1}, proxy và request ID & Hoàn tất \\ \hline
+JWT & Access JWT HS256 và refresh SHA-256 & Hoàn tất \\ \hline
+Refresh rotation & Tạo family, thu hồi cũ, phát hiện reuse & Hoàn tất \\ \hline
+RBAC & \texttt{player/farmer/admin}, middleware role & Hoàn tất mức route \\ \hline
+\end{tabular}
+\end{center}
+
+Các hạng mục còn theo dõi: xác nhận route \texttt{/me} đồng bộ giữa implementation
+và OpenAPI, bổ sung các endpoint OTP/Google vào hợp đồng chính, và chốt schema chi tiết
+cho Marketplace, Redemption và AI trước khi release 1.0.0.

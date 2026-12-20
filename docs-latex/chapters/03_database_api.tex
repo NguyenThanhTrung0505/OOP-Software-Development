@@ -1,0 +1,161 @@
+\section{Thiết kế cơ sở dữ liệu Core}
+
+Cơ sở dữ liệu được khai báo trong \texttt{db/database.sql}, sử dụng PostgreSQL,
+TimescaleDB và mô hình dữ liệu chặt chẽ. Hệ thống tách hai schema:
+\texttt{cronks\_core} lưu người dùng, game, giao dịch và cấu hình nghiệp vụ;
+\texttt{cronks\_iot} lưu dữ liệu cảm biến và trạng thái nhận dữ liệu. Việc tách
+schema giúp các nhóm IoT và Core quản lý dữ liệu độc lập, vẫn cho phép truy vấn
+đồng bộ bằng khóa ngoại và \texttt{search\_path}.
+
+\subsection{Nhóm thực thể chiến lược}
+
+\begin{center}
+\small
+\begin{tabular}{|p{3.4cm}|p{5.2cm}|p{5.2cm}|}
+\hline
+\textbf{Nhóm dữ liệu} & \textbf{Thực thể và mục đích} & \textbf{Liên kết và ràng buộc chính} \\ \hline
+Tài khoản và danh tính &
+\texttt{users}, \texttt{refresh\_tokens}, \texttt{password\_reset\_tokens},
+\texttt{email\_otps}, \texttt{user\_identities} &
+Người dùng có thể đăng nhập bằng mật khẩu hoặc Google. Refresh token lưu giá trị băm,
+hỗ trợ thu hồi và rotation. \\ \hline
+Danh mục trồng trọt &
+\texttt{crop\_catalog}, \texttt{crop\_growth\_stages},
+\texttt{sensor\_thresholds}, \texttt{game\_config} &
+Định nghĩa loại cây, các giai đoạn, ngưỡng cảm biến và tham số cấu hình thay đổi được. \\ \hline
+Trang trại và IoT &
+\texttt{physical\_plots}, \texttt{iot\_devices}, \texttt{crop\_batches} &
+\texttt{physical\_plots} và \texttt{iot\_devices} được liên kết qua khu đất;
+\texttt{crop\_batches} theo dõi lô trồng nhiệt đới. \\ \hline
+Tiến trình người chơi &
+\texttt{player\_profiles}, \texttt{game\_progress}, \texttt{virtual\_plots},
+\texttt{player\_inventory}, \texttt{farming\_actions},
+\texttt{player\_quests} &
+\texttt{game\_progress.version} giảm tranh ghi trùng và không đồng bộ.
+Ô đất ảo liên kết người chơi và loại cây đang trồng. \\ \hline
+Ví, ledger và thưởng &
+\texttt{coin\_ledger}, \texttt{xp\_ledger}, \texttt{inventory\_ledger},
+\texttt{redemption\_requests}, \texttt{reward\_rules} &
+Ledger có log theo lý do (\texttt{ledger\_reason}) để truy vết dữ liệu coin,
+XP và vật phẩm. Đổi thưởng có lịch sử chuyển trạng thái. \\ \hline
+Chợ và giá &
+\texttt{market\_listings}, \texttt{market\_trades},
+\texttt{market\_price\_snapshots}, \texttt{physical\_products} &
+Quản lý tin rao bán, giao dịch, nguồn giá và tồn kho sản phẩm vật lý. \\ \hline
+Cảm biến và AI &
+\texttt{sensor\_readings}, \texttt{sensor\_latest},
+\texttt{sensor\_alerts}, \texttt{ai\_recommendations},
+\texttt{notifications}, \texttt{audit\_logs} &
+Dữ liệu cảm biến là hypertable của TimescaleDB; chỉ số mới nhất được lưu riêng.
+Khuyến nghị và cảnh báo có truy vết nguồn. \\ \hline
+\end{tabular}
+\end{center}
+
+\subsection{ERD Core DB}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{diagrams/CRONKS_ERD.png}
+  \caption{ERD tổng thể của hệ thống Cronks}
+  \label{fig:cronks-erd}
+\end{figure}
+
+ERD được xử lý theo các nguyên tắc sau:
+\begin{itemize}
+  \item \textbf{UUID làm khóa chính} cho thực thể người dùng, khu đất, thiết bị,
+  lô trồng, lô hàng rỗng và các giao dịch; tránh rò rỉ danh tính dạng số tự tăng.
+  \item \textbf{Enum} dùng để khóa miền giá trị nghiệp vụ, bao gồm vai trò người dùng,
+  trạng thái lô trồng, trạng thái đổi thưởng, nguồn giá và loại bản ghi ledger.
+  \item \textbf{Tính bất biến của ledger}: giao dịch coin, XP và inventory ghi thêm
+  bản ghi thay đổi thay vì sửa trực tiếp số dư. Mỗi bản ghi có \texttt{reason},
+  tham chiếu nguồn và thời điểm tạo.
+  \item \textbf{Ràng buộc xóa} phân biệt \texttt{CASCADE}, \texttt{RESTRICT} và
+  \texttt{SET NULL}, ngăn xóa dữ liệu nghiệp vụ quan trọng hoặc giữ lịch sử sau khi
+  người dùng bị khóa/xóa.
+  \item \textbf{Index và partition-like data}: một số truy vấn đăng nhập, OTP,
+  refresh token và dữ liệu cảm biến có index riêng. TimescaleDB dùng
+  \texttt{sensor\_readings} làm hypertable theo thời gian.
+\end{itemize}
+
+\subsection{Khóa đa chiều và quy hoạch tham chiếu}
+
+Một người dùng có thể có nhiều định danh (\texttt{user\_identities}), nhiều máy đăng nhập
+(\texttt{refresh\_tokens}) và nhiều token dòng thiết bị. Đây là quan hệ một-nhiều,
+không gắn thông tin xác thực trực tiếp vào bảng \texttt{users}. Người chơi có một hồ sơ
+game, một bản ghi tiến trình và nhiều ô đất ảo, trang bị, nhiệm vụ và ledger. Khu đất vật lý
+có thể có nhiều thiết bị và nhiều lô trồng; mỗi lô trồng được gắn một cây trong danh mục
+và một người tạo lô.
+
+\section{Hợp đồng OpenAPI W1-W2}
+
+\subsection{Phạm vi hợp đồng}
+
+Hợp đồng API được mô tả bằng OpenAPI 3.0.3 trong \texttt{contracts/openapi.yaml},
+phiên bản \texttt{0.2.0}. Tại sprint W1-W2, hợp đồng chốt các tuyến khung,
+định dạng envelope, xác thực và các endpoint lõi của Auth, Player, Game, Catalog,
+Quest, IoT và trạng thái khung của Marketplace/Redemption/AI. Các nhóm
+\texttt{tbd} không xem là hợp đồng chi tiết và không được FE coi là API ổn định.
+
+\subsection{Quy tắc tương thích}
+\begin{itemize}
+  \item Tất cả API dưới Gateway dùng tiền tố \texttt{/api/v1}.
+  \item Trường JSON dùng \texttt{camelCase}; enum và giá trị nghiệp vụ giữ chuỗi
+  trong lược đồ S5/OpenAPI.
+  \item Thời gian dùng ISO 8601 UTC. Số coin, XP, giá và số lượng dùng số nguyên.
+  \item Endpoint bảo vệ yêu cầu \texttt{Authorization: Bearer <accessToken>}.
+  \item Phản hồi thành công có envelope \texttt{data}; lỗi có
+  \texttt{error.code}, \texttt{error.message}, \texttt{error.details} và
+  \texttt{error.requestId}.
+  \item Tác vụ ghi có thể dùng \texttt{Idempotency-Key}; khi chữ ký request khác nhau
+  nhưng dùng cùng khóa thì trả \texttt{409 Conflict}.
+\end{itemize}
+
+\subsection{Endpoint Auth và người dùng}
+\begin{center}
+\small
+\begin{tabular}{|p{2.2cm}|p{5.2cm}|p{5.8cm}|}
+\hline
+\textbf{Phương thức} & \textbf{Endpoint} & \textbf{Mục đích} \\ \hline
+POST & \texttt{/auth/register} & Đăng ký, vai trò mặc định \texttt{player} \\ \hline
+POST & \texttt{/auth/login} & Đăng nhập và nhận access/refresh token \\ \hline
+POST & \texttt{/auth/refresh} & Xoay refresh token và cấp cặp token mới \\ \hline
+POST & \texttt{/auth/logout} & Thu hồi refresh token \\ \hline
+GET/PATCH & \texttt{/me} & Đọc/cập nhật hồ sơ người dùng trong hợp đồng \\ \hline
+\end{tabular}
+\end{center}
+
+Implementation hiện tại còn bổ sung \texttt{/auth/verify-email},
+\texttt{/auth/resend-otp}, \texttt{/auth/forgot-password},
+\texttt{/auth/reset-password}, \texttt{/auth/change-password},
+\texttt{/auth/google} và quản trị admin. Các đường dẫn này cần kiểm tra
+đồng bộ đầy đủ trước khi đóng gói hợp đồng \texttt{1.0.0}.
+
+\subsection{Endpoint Game, IoT và dịch vụ mở rộng}
+\begin{center}
+\small
+\begin{tabular}{|p{2.2cm}|p{5.7cm}|p{5.4cm}|}
+\hline
+\textbf{Phương thức} & \textbf{Endpoint} & \textbf{Mục đích} \\ \hline
+GET & \texttt{/game/state}, \texttt{/game/plots}, \texttt{/game/inventory} &
+Tải trạng thái game từ backend làm nguồn có thẩm quyền \\ \hline
+GET/PUT & \texttt{/game/progress} & Cài đặt, tutorial và vị trí có \texttt{version} \\ \hline
+POST & \texttt{/game/actions} & Thực thi \texttt{plant}, \texttt{water}, \texttt{harvest}, \texttt{clear} \\ \hline
+GET & \texttt{/catalog/crops}, \texttt{/quests}, \texttt{/iot/physical-plots} &
+Danh mục cây, nhiệm vụ và khu đất vật lý \\ \hline
+POST/DELETE & \texttt{/game/plots/\{plotId\}/link-iot} &
+Liên kết hoặc ngắt liên kết ô đất với IoT \\ \hline
+GET & \texttt{/iot/plots/\{plotId\}/latest} & Chỉ số cảm biến mới nhất \\ \hline
+GET/POST & \texttt{/market/*}, \texttt{/products}, \texttt{/redemptions/*},
+\texttt{/ai/*} & Các khung API còn \texttt{tbd}, chưa chốt schema chi tiết \\ \hline
+\end{tabular}
+\end{center}
+
+\subsection{Nhật ký chốt hợp đồng W1-W2}
+\begin{itemize}
+  \item Đã chốt API Gateway, envelope phản hồi, xác thực Bearer và phạm vi security mặc định.
+  \item Đã chốt baseline Auth và các endpoint đọc game/catalog/quest/IoT.
+  \item \texttt{/market}, \texttt{/redemption} và \texttt{/ai} chỉ chốt tên miền và trạng thái
+  khung; schema chi tiết nằm ngoài hạng mục W1-W2.
+  \item Mock server Prism có thể chạy độc lập tại cổng \texttt{4010}; nên cấu hình base URL
+  đúng môi trường vì mock không thêm tiền tố \texttt{/api/v1}.
+\end{itemize}

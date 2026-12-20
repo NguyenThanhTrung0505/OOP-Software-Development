@@ -1,11 +1,1453 @@
 openapi: 3.0.3
 info:
     title: Cronks Platform API
-    version: 1.0.0
+    version: 0.2.0
+    description: |
+        API Contract thống nhất giữa Unity, Web, API Gateway/Core, IoT Service và AI Merchant.
+    x-status: draft
+
+servers:
+    - url: http://localhost:8080/api/v1
+      description: Local API Gateway
+    - url: http://localhost:4010
+      description: Prism Mock Server (Prism mount ở gốc, KHÔNG có /api/v1 -> FE cấu hình base URL theo môi trường)
+
+security:
+    - BearerAuth: []
+
+tags:
+    - name: Auth
+    - name: Player
+    - name: Game
+    - name: Catalog
+    - name: Quest
+    - name: IoT
+    - name: Marketplace
+      description: Khung, chưa chốt schema (tbd)
+    - name: Redemption
+      description: Khung, chưa chốt schema (tbd)
+    - name: AI
+      description: Khung, chưa chốt schema (tbd)
+    - name: System
+
 paths:
-    /api/v1/health:
+    /health:
         get:
-            summary: Health check
+            tags: [System]
+            summary: Kiểm tra trạng thái Gateway
+            security: []
             responses:
                 "200":
-                    description: OK
+                    description: Gateway hoạt động
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                required: [data]
+                                properties:
+                                    data:
+                                        type: object
+                                        properties:
+                                            status:
+                                                type: string
+                                                example: ok
+                                            time:
+                                                type: string
+                                                format: date-time
+
+    # ===================== AUTH =====================
+    /auth/register:
+        post:
+            tags: [Auth]
+            summary: Đăng ký tài khoản (role mặc định = player)
+            x-status: baseline
+            security: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/RegisterRequest"
+            responses:
+                "201":
+                    description: Đăng ký thành công
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/AuthTokensEnvelope"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "409":
+                    $ref: "#/components/responses/Conflict"
+                "429":
+                    $ref: "#/components/responses/TooManyRequests"
+
+    /auth/login:
+        post:
+            tags: [Auth]
+            summary: Đăng nhập, nhận access token và refresh token
+            x-status: baseline
+            security: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/LoginRequest"
+            responses:
+                "200":
+                    description: Đăng nhập thành công
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/AuthTokensEnvelope"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "429":
+                    $ref: "#/components/responses/TooManyRequests"
+
+    /auth/refresh:
+        post:
+            tags: [Auth]
+            summary: Cấp lại token (refresh token rotation)
+            x-status: baseline
+            security: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/RefreshRequest"
+            responses:
+                "200":
+                    description: Làm mới thành công
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/AuthTokensEnvelope"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+
+    /auth/logout:
+        post:
+            tags: [Auth]
+            summary: Thu hồi refresh token (không cần access token còn hạn)
+            x-status: baseline
+            security: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/RefreshRequest"
+            responses:
+                "204":
+                    description: Đã thu hồi
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+
+    # ===================== PLAYER =====================
+    /me:
+        get:
+            tags: [Player]
+            summary: Hồ sơ người dùng hiện tại
+            x-status: baseline
+            responses:
+                "200":
+                    description: Thành công
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/MeEnvelope"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+        patch:
+            tags: [Player]
+            summary: Cập nhật hồ sơ (displayName, avatarKey, fullName, phone)
+            x-status: proposed
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/UpdateMeRequest"
+            responses:
+                "200":
+                    description: Đã cập nhật
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/MeEnvelope"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+
+    # ===================== GAME (READ) =====================
+    /game/state:
+        get:
+            tags: [Game]
+            summary: Tải toàn bộ state để khởi động game (profile, plots, inventory)
+            x-status: baseline
+            description: Backend là nguồn quyết định duy nhất (authoritative). Unity phải dùng state này để reconcile.
+            responses:
+                "200":
+                    description: State hiện tại
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                required: [data]
+                                properties:
+                                    data:
+                                        type: object
+                                        required:
+                                            [
+                                                profile,
+                                                plots,
+                                                inventory,
+                                                serverTime,
+                                            ]
+                                        properties:
+                                            profile:
+                                                $ref: "#/components/schemas/PlayerProfile"
+                                            plots:
+                                                type: array
+                                                items:
+                                                    $ref: "#/components/schemas/VirtualPlot"
+                                            inventory:
+                                                type: array
+                                                items:
+                                                    $ref: "#/components/schemas/InventoryItem"
+                                            serverTime:
+                                                type: string
+                                                format: date-time
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+
+    /game/plots:
+        get:
+            tags: [Game]
+            summary: Danh sách ô đất ảo của người chơi
+            x-status: baseline
+            responses:
+                "200":
+                    description: Danh sách virtual plots
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                required: [data]
+                                properties:
+                                    data:
+                                        type: array
+                                        items:
+                                            $ref: "#/components/schemas/VirtualPlot"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+
+    /game/inventory:
+        get:
+            tags: [Game]
+            summary: Kho hạt giống và nông sản ảo
+            x-status: baseline
+            responses:
+                "200":
+                    description: Kho đồ
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                required: [data]
+                                properties:
+                                    data:
+                                        type: array
+                                        items:
+                                            $ref: "#/components/schemas/InventoryItem"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+
+    /game/progress:
+        get:
+            tags: [Game]
+            summary: Lấy snapshot cài đặt/tutorial/vị trí (KHÔNG chứa coin, kho, cây)
+            x-status: baseline
+            responses:
+                "200":
+                    description: Snapshot hiện tại
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/GameProgressEnvelope"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+        put:
+            tags: [Game]
+            summary: Ghi snapshot, chống ghi đè bằng version
+            x-status: baseline
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [version, data]
+                            properties:
+                                version:
+                                    type: integer
+                                    description: Version client đang giữ. Lệch version thì trả CONFLICT_VERSION.
+                                    example: 3
+                                data:
+                                    type: object
+                                    additionalProperties: true
+                                clientTime:
+                                    type: string
+                                    format: date-time
+            responses:
+                "200":
+                    description: Đã lưu, trả version mới
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/GameProgressEnvelope"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "409":
+                    $ref: "#/components/responses/Conflict"
+
+    # ===================== GAME (WRITE) =====================
+    /game/actions:
+        post:
+            tags: [Game]
+            summary: Thực hiện hành động canh tác (plant, water, harvest, clear)
+            x-status: baseline
+            description: |
+                Client chỉ gửi ý định (intent). Backend quyết định yield, coin, kết quả.
+                Retry cùng `Idempotency-Key` trả HTTP 200 với kết quả cũ, không lặp tác động.
+                `fertilize` nằm ngoài MVP nên không có trong enum.
+            parameters:
+                - $ref: "#/components/parameters/IdempotencyKey"
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            oneOf:
+                                - $ref: "#/components/schemas/PlantActionRequest"
+                                - $ref: "#/components/schemas/SimpleActionRequest"
+                            discriminator:
+                                propertyName: action
+                                mapping:
+                                    plant: "#/components/schemas/PlantActionRequest"
+                                    water: "#/components/schemas/SimpleActionRequest"
+                                    harvest: "#/components/schemas/SimpleActionRequest"
+                                    clear: "#/components/schemas/SimpleActionRequest"
+                        examples:
+                            plant:
+                                value:
+                                    action: plant
+                                    virtualPlotId: 3f1c2a52-8b7e-4f0e-9a43-1d2c5b6e7f80
+                                    cropId: 1
+                            water:
+                                value:
+                                    action: water
+                                    virtualPlotId: 3f1c2a52-8b7e-4f0e-9a43-1d2c5b6e7f80
+            responses:
+                "200":
+                    description: Thành công (hoặc replay kết quả cũ)
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/ActionResultEnvelope"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+                "409":
+                    $ref: "#/components/responses/Conflict"
+                "422":
+                    $ref: "#/components/responses/BusinessRule"
+
+    # ===================== CATALOG =====================
+    /catalog/crops:
+        get:
+            tags: [Catalog]
+            summary: Danh mục cây trồng đang hoạt động (kèm các giai đoạn)
+            x-status: baseline
+            responses:
+                "200":
+                    description: Danh mục cây
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                required: [data]
+                                properties:
+                                    data:
+                                        type: array
+                                        items:
+                                            $ref: "#/components/schemas/CropCatalogItem"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+
+    # ===================== QUEST =====================
+    /quests:
+        get:
+            tags: [Quest]
+            summary: Danh sách nhiệm vụ và tiến độ của người chơi
+            x-status: baseline
+            responses:
+                "200":
+                    description: Danh sách nhiệm vụ
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                required: [data]
+                                properties:
+                                    data:
+                                        type: array
+                                        items:
+                                            $ref: "#/components/schemas/Quest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+
+    /quests/{questId}/accept:
+        post:
+            tags: [Quest]
+            summary: Nhận nhiệm vụ
+            x-status: baseline
+            parameters:
+                - $ref: "#/components/parameters/QuestId"
+                - $ref: "#/components/parameters/IdempotencyKey"
+            responses:
+                "200":
+                    description: Đã nhận nhiệm vụ
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                required: [data]
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/Quest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+                "422":
+                    $ref: "#/components/responses/BusinessRule"
+
+    /quests/{questId}/claim:
+        post:
+            tags: [Quest]
+            summary: Nhận thưởng coin và XP (idempotent)
+            x-status: baseline
+            parameters:
+                - $ref: "#/components/parameters/QuestId"
+                - $ref: "#/components/parameters/IdempotencyKey"
+            responses:
+                "200":
+                    description: Đã nhận thưởng
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                required: [data]
+                                properties:
+                                    data:
+                                        type: object
+                                        properties:
+                                            quest:
+                                                $ref: "#/components/schemas/Quest"
+                                            profile:
+                                                $ref: "#/components/schemas/PlayerProfile"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+                "422":
+                    $ref: "#/components/responses/BusinessRule"
+
+    # ===================== IOT =====================
+    /iot/physical-plots:
+        get:
+            tags: [IoT]
+            summary: Danh sách ô thật có thể kết nối (active và allowVirtualLink = true)
+            x-status: baseline
+            parameters:
+                - $ref: "#/components/parameters/Limit"
+                - $ref: "#/components/parameters/Cursor"
+            responses:
+                "200":
+                    description: Danh sách ô thật
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                required: [data, meta]
+                                properties:
+                                    data:
+                                        type: array
+                                        items:
+                                            $ref: "#/components/schemas/PhysicalPlotPreview"
+                                    meta:
+                                        $ref: "#/components/schemas/PageMeta"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+
+    /game/plots/{plotId}/link-iot:
+        post:
+            tags: [IoT]
+            summary: Kết nối ô ảo (phải empty) với ô thật
+            x-status: baseline
+            parameters:
+                - $ref: "#/components/parameters/PlotId"
+                - $ref: "#/components/parameters/IdempotencyKey"
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [physicalPlotId]
+                            properties:
+                                physicalPlotId:
+                                    type: string
+                                    format: uuid
+            responses:
+                "200":
+                    description: Đã kết nối
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                required: [data]
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/VirtualPlot"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+                "422":
+                    $ref: "#/components/responses/BusinessRule"
+        delete:
+            tags: [IoT]
+            summary: Ngắt kết nối (ô ảo phải empty)
+            x-status: baseline
+            parameters:
+                - $ref: "#/components/parameters/PlotId"
+                - $ref: "#/components/parameters/IdempotencyKey"
+            responses:
+                "200":
+                    description: Đã ngắt kết nối, physicalPlotId = null
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                required: [data]
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/VirtualPlot"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+                "422":
+                    $ref: "#/components/responses/BusinessRule"
+
+    /iot/plots/{plotId}/latest:
+        get:
+            tags: [IoT]
+            summary: Chỉ số cảm biến mới nhất của ô thật đã kết nối
+            x-status: baseline
+            description: |
+                `plotId` là ID của **ô ảo** (xác nhận lại với S5, đang ghi "ID path cần xác nhận").
+                `availability` tính lúc đọc, độc lập với `deviceStatus`.
+            parameters:
+                - $ref: "#/components/parameters/PlotId"
+            responses:
+                "200":
+                    description: Chỉ số mới nhất
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                required: [data]
+                                properties:
+                                    data:
+                                        $ref: "#/components/schemas/PlotLatestReadings"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+
+    # ===================== TBD SKELETONS =====================
+    /market/listings:
+        get:
+            tags: [Marketplace]
+            summary: Danh sách listing đang mở
+            x-status: tbd
+            parameters:
+                - $ref: "#/components/parameters/Limit"
+                - $ref: "#/components/parameters/Cursor"
+            responses:
+                "200":
+                    description: Khung, chưa chốt schema
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/TbdListEnvelope"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+
+    /products:
+        get:
+            tags: [Redemption]
+            summary: Sản phẩm thật có thể đổi
+            x-status: tbd
+            parameters:
+                - $ref: "#/components/parameters/Limit"
+                - $ref: "#/components/parameters/Cursor"
+            responses:
+                "200":
+                    description: Khung, chưa chốt schema
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/TbdListEnvelope"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+
+    /redemptions/me:
+        get:
+            tags: [Redemption]
+            summary: Đơn đổi quà của tôi
+            x-status: tbd
+            parameters:
+                - $ref: "#/components/parameters/Limit"
+                - $ref: "#/components/parameters/Cursor"
+            responses:
+                "200":
+                    description: Khung, chưa chốt schema
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/TbdListEnvelope"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+
+    /ai/merchant/recommend-crops:
+        post:
+            tags: [AI]
+            summary: Gợi ý tối đa 3 cây phù hợp (Unity gọi BE, không gọi AI trực tiếp)
+            x-status: tbd
+            responses:
+                "200":
+                    description: Khung, chưa chốt schema
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/TbdListEnvelope"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+
+components:
+    securitySchemes:
+        BearerAuth:
+            type: http
+            scheme: bearer
+            bearerFormat: JWT
+
+    parameters:
+        IdempotencyKey:
+            name: Idempotency-Key
+            in: header
+            required: true
+            description: UUID mới cho mỗi ý định. Retry phải giữ nguyên key.
+            schema:
+                type: string
+                format: uuid
+        Limit:
+            name: limit
+            in: query
+            schema:
+                type: integer
+                minimum: 1
+                maximum: 100
+                default: 20
+        Cursor:
+            name: cursor
+            in: query
+            schema:
+                type: string
+        PlotId:
+            name: plotId
+            in: path
+            required: true
+            schema:
+                type: string
+                format: uuid
+        QuestId:
+            name: questId
+            in: path
+            required: true
+            schema:
+                type: integer
+
+    responses:
+        BadRequest:
+            description: Dữ liệu sai định dạng (VALIDATION_ERROR)
+            content:
+                application/json:
+                    schema:
+                        $ref: "#/components/schemas/ErrorResponse"
+                    example:
+                        error:
+                            code: VALIDATION_ERROR
+                            message: Dữ liệu đầu vào không hợp lệ
+                            details:
+                                - field: password
+                                  issue: Tối thiểu 8 ký tự
+                            requestId: 7d2f1c0e-3b9a-4c71-8f5e-0a1b2c3d4e5f
+        Unauthorized:
+            description: Token sai/hết hạn hoặc sai thông tin đăng nhập (AUTH_INVALID)
+            content:
+                application/json:
+                    schema:
+                        $ref: "#/components/schemas/ErrorResponse"
+                    example:
+                        error:
+                            code: AUTH_INVALID
+                            message: Token không hợp lệ hoặc đã hết hạn
+                            requestId: 7d2f1c0e-3b9a-4c71-8f5e-0a1b2c3d4e5f
+        Forbidden:
+            description: Không đủ quyền hoặc tài khoản bị khóa (FORBIDDEN, ACCOUNT_LOCKED)
+            content:
+                application/json:
+                    schema:
+                        $ref: "#/components/schemas/ErrorResponse"
+                    example:
+                        error:
+                            code: FORBIDDEN
+                            message: Không đủ quyền thực hiện
+                            requestId: 7d2f1c0e-3b9a-4c71-8f5e-0a1b2c3d4e5f
+        NotFound:
+            description: Không tìm thấy tài nguyên (NOT_FOUND)
+            content:
+                application/json:
+                    schema:
+                        $ref: "#/components/schemas/ErrorResponse"
+                    example:
+                        error:
+                            code: NOT_FOUND
+                            message: Không tìm thấy tài nguyên
+                            requestId: 7d2f1c0e-3b9a-4c71-8f5e-0a1b2c3d4e5f
+        Conflict:
+            description: Xung đột (CONFLICT_VERSION, IDEMPOTENCY_KEY_MISMATCH, EMAIL_OR_USERNAME_TAKEN)
+            content:
+                application/json:
+                    schema:
+                        $ref: "#/components/schemas/ErrorResponse"
+                    example:
+                        error:
+                            code: CONFLICT_VERSION
+                            message: Phiên bản dữ liệu đã thay đổi, vui lòng tải lại
+                            requestId: 7d2f1c0e-3b9a-4c71-8f5e-0a1b2c3d4e5f
+        BusinessRule:
+            description: Vi phạm luật nghiệp vụ (NOT_ENOUGH_COIN, NOT_ENOUGH_ITEM, PLOT_NOT_READY, LEVEL_TOO_LOW, OUT_OF_STOCK, LIMIT_EXCEEDED, LISTING_UNAVAILABLE, INVALID_TRANSITION)
+            content:
+                application/json:
+                    schema:
+                        $ref: "#/components/schemas/ErrorResponse"
+                    example:
+                        error:
+                            code: PLOT_NOT_READY
+                            message: Ô đất chưa ở trạng thái phù hợp với hành động
+                            requestId: 7d2f1c0e-3b9a-4c71-8f5e-0a1b2c3d4e5f
+        TooManyRequests:
+            description: Vượt rate limit (RATE_LIMITED)
+            content:
+                application/json:
+                    schema:
+                        $ref: "#/components/schemas/ErrorResponse"
+                    example:
+                        error:
+                            code: RATE_LIMITED
+                            message: Quá nhiều yêu cầu, vui lòng thử lại sau
+                            requestId: 7d2f1c0e-3b9a-4c71-8f5e-0a1b2c3d4e5f
+
+    schemas:
+        # ---------- Common ----------
+        ErrorCode:
+            type: string
+            description: |
+                12 mã đầu là baseline S5 §6. Các mã còn lại (đánh dấu proposed) chưa có trong S5 và cần nhóm duyệt.
+                UI map tiếng Việt theo `code`, không parse `message`.
+            enum:
+                - AUTH_INVALID
+                - FORBIDDEN
+                - VALIDATION_ERROR
+                - NOT_ENOUGH_COIN
+                - NOT_ENOUGH_ITEM
+                - PLOT_NOT_READY
+                - LEVEL_TOO_LOW
+                - OUT_OF_STOCK
+                - LIMIT_EXCEEDED
+                - CONFLICT_VERSION
+                - LISTING_UNAVAILABLE
+                - INVALID_TRANSITION
+                - NOT_FOUND
+                - EMAIL_OR_USERNAME_TAKEN
+                - ACCOUNT_LOCKED
+                - IDEMPOTENCY_KEY_MISMATCH
+                - RATE_LIMITED
+                - INTERNAL_ERROR
+            example: VALIDATION_ERROR
+
+        ErrorResponse:
+            type: object
+            required: [error]
+            properties:
+                error:
+                    type: object
+                    required: [code, message, requestId]
+                    properties:
+                        code:
+                            $ref: "#/components/schemas/ErrorCode"
+                        message:
+                            type: string
+                            example: Dữ liệu đầu vào không hợp lệ
+                        details:
+                            type: array
+                            items:
+                                type: object
+                                properties:
+                                    field:
+                                        type: string
+                                        example: password
+                                    issue:
+                                        type: string
+                                        example: Tối thiểu 8 ký tự
+                        requestId:
+                            type: string
+                            description: Dùng để truy vết log xuyên gateway và service
+                            example: 7d2f1c0e-3b9a-4c71-8f5e-0a1b2c3d4e5f
+
+        PageMeta:
+            type: object
+            properties:
+                limit:
+                    type: integer
+                    example: 20
+                nextCursor:
+                    type: string
+                    nullable: true
+
+        TbdListEnvelope:
+            type: object
+            description: Khung tạm cho endpoint chưa chốt schema
+            properties:
+                data:
+                    type: array
+                    items:
+                        type: object
+                        additionalProperties: true
+                meta:
+                    $ref: "#/components/schemas/PageMeta"
+
+        # ---------- Auth ----------
+        RegisterRequest:
+            type: object
+            required: [username, email, password, displayName]
+            properties:
+                username:
+                    type: string
+                    minLength: 3
+                    maxLength: 32
+                    pattern: "^[a-zA-Z0-9_]+$"
+                email:
+                    type: string
+                    format: email
+                password:
+                    type: string
+                    minLength: 8
+                    maxLength: 72
+                    description: bcrypt chỉ dùng 72 byte đầu nên giới hạn 72
+                displayName:
+                    type: string
+                    minLength: 1
+                    maxLength: 50
+
+        LoginRequest:
+            type: object
+            required: [login, password]
+            properties:
+                login:
+                    type: string
+                    description: Username hoặc email
+                password:
+                    type: string
+                    maxLength: 72
+
+        RefreshRequest:
+            type: object
+            required: [refreshToken]
+            properties:
+                refreshToken:
+                    type: string
+
+        UserSummary:
+            type: object
+            required: [id, username, email, role, status]
+            properties:
+                id:
+                    type: string
+                    format: uuid
+                username:
+                    type: string
+                    example: player01
+                email:
+                    type: string
+                    format: email
+                role:
+                    type: string
+                    enum: [player, farmer, admin]
+                status:
+                    type: string
+                    description: v1 chưa có OTP nên chưa có `pending`
+                    enum: [active, locked]
+
+        AuthTokensEnvelope:
+            type: object
+            required: [data]
+            properties:
+                data:
+                    type: object
+                    required: [accessToken, refreshToken, expiresIn, user]
+                    properties:
+                        accessToken:
+                            type: string
+                        refreshToken:
+                            type: string
+                        expiresIn:
+                            type: integer
+                            description: Giây
+                            example: 900
+                        user:
+                            $ref: "#/components/schemas/UserSummary"
+
+        UpdateMeRequest:
+            type: object
+            minProperties: 1
+            properties:
+                displayName:
+                    type: string
+                    maxLength: 50
+                avatarKey:
+                    type: string
+                    maxLength: 60
+                fullName:
+                    type: string
+                    maxLength: 100
+                phone:
+                    type: string
+                    maxLength: 20
+
+        MeEnvelope:
+            type: object
+            required: [data]
+            properties:
+                data:
+                    type: object
+                    properties:
+                        user:
+                            $ref: "#/components/schemas/UserSummary"
+                        profile:
+                            $ref: "#/components/schemas/PlayerProfile"
+
+        # ---------- Game ----------
+        PlayerProfile:
+            type: object
+            required: [userId, displayName, level, xp, coins, tutorialDone]
+            properties:
+                userId:
+                    type: string
+                    format: uuid
+                displayName:
+                    type: string
+                    example: Nông Dân Tập Sự
+                avatarKey:
+                    type: string
+                    nullable: true
+                level:
+                    type: integer
+                    minimum: 1
+                    example: 3
+                xp:
+                    type: integer
+                    format: int64
+                    minimum: 0
+                    example: 450
+                coins:
+                    type: integer
+                    format: int64
+                    minimum: 0
+                    example: 1200
+                tutorialDone:
+                    type: boolean
+
+        VirtualPlot:
+            type: object
+            example:
+                id: 3f1c2a52-8b7e-4f0e-9a43-1d2c5b6e7f80
+                slotIndex: 0
+                physicalPlotId: null
+                cropId: 1
+                status: growing
+                plantedAt: "2026-12-17T08:00:00Z"
+                stageNo: 2
+                progressPct: 35.5
+                waterLevel: 80
+                health: 100
+                lastWateredAt: "2026-12-17T08:30:00Z"
+                harvestReadyAt: "2026-12-17T10:00:00Z"
+            required: [id, slotIndex, status, waterLevel, health]
+            properties:
+                id:
+                    type: string
+                    format: uuid
+                slotIndex:
+                    type: integer
+                    minimum: 0
+                physicalPlotId:
+                    type: string
+                    format: uuid
+                    nullable: true
+                    description: null = chế độ thường. Khác null = đã kết nối ô thật.
+                cropId:
+                    type: integer
+                    nullable: true
+                status:
+                    type: string
+                    enum: [empty, growing, harvestable, withered]
+                plantedAt:
+                    type: string
+                    format: date-time
+                    nullable: true
+                stageNo:
+                    type: integer
+                    nullable: true
+                progressPct:
+                    type: number
+                    minimum: 0
+                    maximum: 100
+                    nullable: true
+                    x-status: proposed
+                waterLevel:
+                    type: number
+                    minimum: 0
+                    maximum: 100
+                health:
+                    type: number
+                    minimum: 0
+                    maximum: 100
+                lastWateredAt:
+                    type: string
+                    format: date-time
+                    nullable: true
+                harvestReadyAt:
+                    type: string
+                    format: date-time
+                    nullable: true
+
+        InventoryItem:
+            type: object
+            example:
+                kind: seed
+                cropId: 1
+                quantity: 5
+            required: [kind, cropId, quantity]
+            properties:
+                kind:
+                    type: string
+                    enum: [seed, produce]
+                cropId:
+                    type: integer
+                quantity:
+                    type: integer
+                    minimum: 0
+
+        InventoryChange:
+            type: object
+            example:
+                kind: seed
+                cropId: 1
+                delta: -1
+                quantityAfter: 4
+            required: [kind, cropId, delta, quantityAfter]
+            properties:
+                kind:
+                    type: string
+                    enum: [seed, produce]
+                cropId:
+                    type: integer
+                delta:
+                    type: integer
+                    description: Âm = trừ, dương = cộng
+                quantityAfter:
+                    type: integer
+                    minimum: 0
+
+        GameProgressEnvelope:
+            type: object
+            required: [data]
+            properties:
+                data:
+                    type: object
+                    required: [version, data]
+                    properties:
+                        version:
+                            type: integer
+                            example: 4
+                        data:
+                            type: object
+                            additionalProperties: true
+                        updatedAt:
+                            type: string
+                            format: date-time
+
+        PlantActionRequest:
+            type: object
+            required: [action, virtualPlotId, cropId]
+            properties:
+                action:
+                    type: string
+                    enum: [plant]
+                virtualPlotId:
+                    type: string
+                    format: uuid
+                cropId:
+                    type: integer
+                    description: Hạt giống muốn gieo (phải có trong kho)
+
+        SimpleActionRequest:
+            type: object
+            required: [action, virtualPlotId]
+            properties:
+                action:
+                    type: string
+                    enum: [water, harvest, clear]
+                virtualPlotId:
+                    type: string
+                    format: uuid
+
+        ActionResultEnvelope:
+            type: object
+            required: [data]
+            properties:
+                data:
+                    type: object
+                    required: [action, plot, coins, xp, level]
+                    properties:
+                        action:
+                            type: string
+                            enum: [plant, water, harvest, clear]
+                        plot:
+                            $ref: "#/components/schemas/VirtualPlot"
+                        inventoryChanges:
+                            type: array
+                            items:
+                                $ref: "#/components/schemas/InventoryChange"
+                        coins:
+                            type: integer
+                            format: int64
+                            example: 1180
+                        xp:
+                            type: integer
+                            format: int64
+                            example: 450
+                        level:
+                            type: integer
+                            example: 3
+                        harvestedQuantity:
+                            type: integer
+                            nullable: true
+                            description: Chỉ có khi action = harvest. Backend chọn ngẫu nhiên trong [yieldMin, yieldMax].
+
+        CropStage:
+            type: object
+            properties:
+                stageNo:
+                    type: integer
+                    minimum: 1
+                name:
+                    type: string
+                startPct:
+                    type: number
+                    minimum: 0
+                    maximum: 100
+                prefabKey:
+                    type: string
+                    nullable: true
+                imageUrl:
+                    type: string
+                    nullable: true
+
+        CropCatalogItem:
+            type: object
+            example:
+                id: 1
+                code: tomato
+                name: Cà chua
+                description: Cây ưa nắng, thu hoạch sau 2 giờ
+                iconUrl: null
+                seedPrice: 20
+                baseSellPrice: 45
+                growthMinutes: 120
+                waterIntervalMin: 30
+                yieldMin: 2
+                yieldMax: 5
+                unlockLevel: 1
+                stages:
+                    - {
+                          stageNo: 1,
+                          name: Hạt,
+                          startPct: 0,
+                          prefabKey: tomato_s1,
+                          imageUrl: null,
+                      }
+                    - {
+                          stageNo: 2,
+                          name: Nảy mầm,
+                          startPct: 25,
+                          prefabKey: tomato_s2,
+                          imageUrl: null,
+                      }
+                    - {
+                          stageNo: 3,
+                          name: Chín,
+                          startPct: 100,
+                          prefabKey: tomato_s3,
+                          imageUrl: null,
+                      }
+            required:
+                [
+                    id,
+                    code,
+                    name,
+                    seedPrice,
+                    baseSellPrice,
+                    growthMinutes,
+                    waterIntervalMin,
+                    yieldMin,
+                    yieldMax,
+                    unlockLevel,
+                ]
+            properties:
+                id:
+                    type: integer
+                code:
+                    type: string
+                    example: tomato
+                name:
+                    type: string
+                description:
+                    type: string
+                    nullable: true
+                iconUrl:
+                    type: string
+                    nullable: true
+                seedPrice:
+                    type: integer
+                    minimum: 0
+                baseSellPrice:
+                    type: integer
+                    minimum: 0
+                growthMinutes:
+                    type: integer
+                    minimum: 1
+                waterIntervalMin:
+                    type: integer
+                    minimum: 1
+                yieldMin:
+                    type: integer
+                    minimum: 1
+                yieldMax:
+                    type: integer
+                    minimum: 1
+                unlockLevel:
+                    type: integer
+                    minimum: 1
+                stages:
+                    type: array
+                    items:
+                        $ref: "#/components/schemas/CropStage"
+
+        Quest:
+            type: object
+            example:
+                questId: 1
+                code: harvest_5_tomato
+                title: Thu hoạch 5 cà chua
+                description: null
+                repeatType: daily
+                goalAction: harvest
+                goalCropId: 1
+                goalQuantity: 5
+                rewardCoins: 100
+                rewardXp: 50
+                minLevel: 1
+                cycleKey: "2026-12-17"
+                progress: 2
+                status: in_progress
+            required:
+                [
+                    questId,
+                    code,
+                    title,
+                    repeatType,
+                    goalAction,
+                    goalQuantity,
+                    status,
+                    progress,
+                ]
+            properties:
+                questId:
+                    type: integer
+                code:
+                    type: string
+                title:
+                    type: string
+                description:
+                    type: string
+                    nullable: true
+                repeatType:
+                    type: string
+                    enum: [once, daily, weekly]
+                goalAction:
+                    type: string
+                    enum: [plant, water, harvest, clear]
+                goalCropId:
+                    type: integer
+                    nullable: true
+                    description: null = bất kỳ cây
+                goalQuantity:
+                    type: integer
+                    minimum: 1
+                rewardCoins:
+                    type: integer
+                    minimum: 0
+                rewardXp:
+                    type: integer
+                    minimum: 0
+                minLevel:
+                    type: integer
+                    minimum: 1
+                cycleKey:
+                    type: string
+                    description: once | YYYY-MM-DD | YYYY-Www (UTC)
+                    example: once
+                progress:
+                    type: integer
+                    minimum: 0
+                status:
+                    type: string
+                    enum: [available, in_progress, completed, claimed]
+                    description: "`available` là trạng thái hiển thị (chưa nhận), KHÔNG lưu trong DB (proposed)."
+
+        # ---------- IoT ----------
+        PhysicalPlotPreview:
+            type: object
+            required: [id, code, name, status]
+            properties:
+                id:
+                    type: string
+                    format: uuid
+                code:
+                    type: string
+                    example: PLOT-A01
+                name:
+                    type: string
+                imageUrl:
+                    type: string
+                    nullable: true
+                imageUpdatedAt:
+                    type: string
+                    format: date-time
+                    nullable: true
+                status:
+                    type: string
+                    enum: [active, inactive]
+                currentCropId:
+                    type: integer
+                    nullable: true
+                    description: Cây của batch đang growing (nếu có). Ô mapped chỉ được gieo đúng cây này.
+
+        SensorReading:
+            type: object
+            required: [metric, availability]
+            properties:
+                metric:
+                    type: string
+                    enum: [temperature, humidity, soil_moisture, light, ph, ec]
+                value:
+                    type: number
+                    nullable: true
+                unit:
+                    type: string
+                    nullable: true
+                    example: "%"
+                measuredAt:
+                    type: string
+                    format: date-time
+                    nullable: true
+                availability:
+                    type: string
+                    enum: [live, stale, no_data]
+
+        PlotLatestReadings:
+            type: object
+            required: [virtualPlotId, physicalPlotId, readings]
+            properties:
+                virtualPlotId:
+                    type: string
+                    format: uuid
+                physicalPlotId:
+                    type: string
+                    format: uuid
+                imageUrl:
+                    type: string
+                    nullable: true
+                imageUpdatedAt:
+                    type: string
+                    format: date-time
+                    nullable: true
+                    description: Độc lập với thời điểm đo cảm biến
+                readings:
+                    type: array
+                    items:
+                        $ref: "#/components/schemas/SensorReading"
