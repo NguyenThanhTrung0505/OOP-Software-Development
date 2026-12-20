@@ -1,0 +1,1352 @@
+// use prisma-8
+extension pg_trgm {}
+extension timescaledb {}
+
+types {
+  Timestamptz6 = DateTime(precision: 6)
+}
+
+namespace cronks_core {
+  native_enum UserRole {
+    player = "player"
+    farmer = "farmer"
+    admin  = "admin"
+
+    @@map("user_role")
+  }
+
+  native_enum UserStatus {
+    pending = "pending"
+    active  = "active"
+    locked  = "locked"
+
+    @@map("user_status")
+  }
+
+  native_enum AuthProvider {
+    google = "google"
+
+    @@map("auth_provider")
+  }
+
+  native_enum OtpPurpose {
+    register      = "register"
+    login         = "login"
+    resetPassword = "reset_password"
+    changeEmail   = "change_email"
+
+    @@map("otp_purpose")
+  }
+
+  native_enum ItemKind {
+    seed    = "seed"
+    produce = "produce"
+
+    @@map("item_kind")
+  }
+
+  native_enum VplotStatus {
+    empty       = "empty"
+    growing     = "growing"
+    harvestable = "harvestable"
+    withered    = "withered"
+
+    @@map("vplot_status")
+  }
+
+  native_enum FarmActionType {
+    plant     = "plant"
+    water     = "water"
+    harvest   = "harvest"
+    clear     = "clear"
+    fertilize = "fertilize"
+
+    @@map("farm_action_type")
+  }
+
+  native_enum QuestRepeatType {
+    once   = "once"
+    daily  = "daily"
+    weekly = "weekly"
+
+    @@map("quest_repeat_type")
+  }
+
+  native_enum QuestStatus {
+    inProgress = "in_progress"
+    completed  = "completed"
+    claimed    = "claimed"
+
+    @@map("quest_status")
+  }
+
+  native_enum LedgerReason {
+    harvestSale   = "harvest_sale"
+    questReward   = "quest_reward"
+    seedPurchase  = "seed_purchase"
+    fertilizeCost = "fertilize_cost"
+    marketBuy     = "market_buy"
+    marketSell    = "market_sell"
+    marketFee     = "market_fee"
+    redemption    = "redemption"
+    refund        = "refund"
+    adminAdjust   = "admin_adjust"
+    welcomeBonus  = "welcome_bonus"
+
+    @@map("ledger_reason")
+  }
+
+  native_enum XpReason {
+    questReward = "quest_reward"
+    adminAdjust = "admin_adjust"
+
+    @@map("xp_reason")
+  }
+
+  native_enum InventoryReason {
+    harvest      = "harvest"
+    seedPurchase = "seed_purchase"
+    produceSale  = "produce_sale"
+    plant        = "plant"
+    questReward  = "quest_reward"
+    marketList   = "market_list"
+    marketCancel = "market_cancel"
+    marketExpire = "market_expire"
+    marketBuy    = "market_buy"
+    redemption   = "redemption"
+    refund       = "refund"
+    adminAdjust  = "admin_adjust"
+
+    @@map("inventory_reason")
+  }
+
+  native_enum PplotStatus {
+    active   = "active"
+    inactive = "inactive"
+
+    @@map("pplot_status")
+  }
+
+  native_enum DeviceStatus {
+    online   = "online"
+    offline  = "offline"
+    disabled = "disabled"
+    error    = "error"
+
+    @@map("device_status")
+  }
+
+  native_enum BatchStatus {
+    planned   = "planned"
+    growing   = "growing"
+    harvested = "harvested"
+    failed    = "failed"
+
+    @@map("batch_status")
+  }
+
+  native_enum RedemptionStatus {
+    pending   = "pending"
+    approved  = "approved"
+    rejected  = "rejected"
+    packing   = "packing"
+    shipping  = "shipping"
+    delivered = "delivered"
+    cancelled = "cancelled"
+
+    @@map("redemption_status")
+  }
+
+  native_enum StockMoveType {
+    restock = "restock"
+    reserve = "reserve"
+    release = "release"
+    deduct  = "deduct"
+    adjust  = "adjust"
+
+    @@map("stock_move_type")
+  }
+
+  native_enum ListingStatus {
+    open      = "open"
+    sold      = "sold"
+    cancelled = "cancelled"
+    expired   = "expired"
+
+    @@map("listing_status")
+  }
+
+  native_enum PriceSource {
+    algorithm = "algorithm"
+    ai        = "ai"
+    fallback  = "fallback"
+    admin     = "admin"
+
+    @@map("price_source")
+  }
+
+  native_enum AiRecType {
+    cropRecommendation = "crop_recommendation"
+    pricing            = "pricing"
+    farmingTip         = "farming_tip"
+    tradeAdvice        = "trade_advice"
+
+    @@map("ai_rec_type")
+  }
+
+  native_enum NotificationType {
+    redemptionUpdate = "redemption_update"
+    listingSold      = "listing_sold"
+    questCompleted   = "quest_completed"
+    sensorAlert      = "sensor_alert"
+    system           = "system"
+
+    @@map("notification_type")
+  }
+
+  native_enum GuideAudience {
+    all    = "all"
+    player = "player"
+    farmer = "farmer"
+    admin  = "admin"
+
+    @@map("guide_audience")
+  }
+
+  native_enum SensorMetric {
+    temperature  = "temperature"
+    humidity     = "humidity"
+    soilMoisture = "soil_moisture"
+    light        = "light"
+    ph           = "ph"
+    ec           = "ec"
+
+    @@map("sensor_metric")
+  }
+
+  native_enum AlertLevel {
+    warn     = "warn"
+    critical = "critical"
+
+    @@map("alert_level")
+  }
+
+  native_enum SyncEffectType {
+    healthPenalty  = "health_penalty"
+    healthRecovery = "health_recovery"
+    growthDelay    = "growth_delay"
+    withered       = "withered"
+
+    @@map("sync_effect_type")
+  }
+
+  model User {
+    id                  Uuid                 @id @default(sql`gen_random_uuid()`)
+    username            String(storage: varchar, length: 50) @unique
+    email               String               @unique
+    emailVerifiedAt     Timestamptz6?        @map("email_verified_at")
+    passwordHash        String?              @map("password_hash")
+    role                pg.enum(UserRole)    @default("player")
+    status              pg.enum(UserStatus)  @default("pending")
+    failedLoginAttempts Int(storage: int2)   @default(0) @map("failed_login_attempts")
+    lockedUntil         Timestamptz6?        @map("locked_until")
+    lockReason          String?              @map("lock_reason")
+    fullName            String(storage: varchar, length: 100)? @map("full_name")
+    phone               String(storage: varchar, length: 20)?
+    lastLoginAt         Timestamptz6?        @map("last_login_at")
+    deletedAt           Timestamptz6?        @map("deleted_at")
+    createdAt           Timestamptz6         @default(now()) @map("created_at")
+    updatedAt           Timestamptz6         @default(now()) @map("updated_at")
+
+    refreshTokens           RefreshToken[]
+    passwordResetTokens     PasswordResetToken[]
+    devicePushTokens        DevicePushToken[]
+    userIdentities          UserIdentity[]
+    emailOtps               EmailOtp[]
+    gameConfigUpdates       GameConfig[]
+    physicalPlots           PhysicalPlot[]
+    cropBatches             CropBatch[]
+    cropProductionRecords   CropProductionRecord[]
+    playerProfile           PlayerProfile?
+    gameProgress            GameProgress?
+    playerSessions          PlayerSession[]
+    virtualPlots            VirtualPlot[]
+    playerInventory         PlayerInventory[]
+    inventoryLedger         InventoryLedger[]
+    farmingActions          FarmingAction[]
+    questTemplates          QuestTemplate[]
+    playerQuests            PlayerQuest[]
+    coinLedger              CoinLedger[]              @relation("coinLedgerUser")
+    coinLedgerCreated       CoinLedger[]              @relation("coinLedgerCreator")
+    xpLedger                XpLedger[]                @relation("xpLedgerUser")
+    xpLedgerCreated         XpLedger[]                @relation("xpLedgerCreator")
+    physicalProducts        PhysicalProduct[]
+    redemptionRequests      RedemptionRequest[]       @relation("redemptionRequester")
+    redemptionReviews       RedemptionRequest[]       @relation("redemptionReviewer")
+    redemptionStatusChanges RedemptionStatusHistory[]
+    productStockMovements   ProductStockMovement[]
+    marketListings          MarketListing[]
+    marketBuys              MarketTrade[]             @relation("tradeBuyer")
+    marketSells             MarketTrade[]             @relation("tradeSeller")
+    aiRecommendations       AiRecommendation[]
+    auditLogs               AuditLog[]
+    notifications           Notification[]
+    guideArticlesCreated    GuideArticle[]            @relation("guideCreator")
+    guideArticlesUpdated    GuideArticle[]            @relation("guideUpdater")
+
+    @@check(expression: sql`failed_login_attempts >= 0`, name: "chk_users_failed_login_attempts")
+    @@map("users")
+  }
+
+  model RefreshToken {
+    id           Uuid          @id @default(sql`gen_random_uuid()`)
+    userId       Uuid          @map("user_id")
+    familyId     Uuid          @map("family_id")
+    replacedById Uuid?         @map("replaced_by_id")
+    tokenHash    String        @unique @map("token_hash")
+    userAgent    String?       @map("user_agent")
+    ipAddress    Inet?         @map("ip_address")
+    expiresAt    Timestamptz6  @map("expires_at")
+    revokedAt    Timestamptz6? @map("revoked_at")
+    createdAt    Timestamptz6  @default(now()) @map("created_at")
+
+    user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+    replacedBy RefreshToken?  @relation("refreshReplacement", fields: [replacedById], references: [id], onDelete: SetNull)
+    replaces   RefreshToken[] @relation("refreshReplacement")
+
+    @@index([familyId], map: "idx_refresh_family")
+    @@index([userId], where: sql`(revoked_at IS NULL)`, map: "idx_refresh_user_active")
+    @@map("refresh_tokens")
+  }
+
+  model PasswordResetToken {
+    id        Uuid          @id @default(sql`gen_random_uuid()`)
+    userId    Uuid          @map("user_id")
+    tokenHash String        @unique @map("token_hash")
+    expiresAt Timestamptz6  @map("expires_at")
+    usedAt    Timestamptz6? @map("used_at")
+    createdAt Timestamptz6  @default(now()) @map("created_at")
+
+    user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+    @@index([userId, expiresAt], map: "idx_pwreset_user")
+    @@map("password_reset_tokens")
+  }
+
+  model DevicePushToken {
+    id         Uuid          @id @default(sql`gen_random_uuid()`)
+    userId     Uuid          @map("user_id")
+    token      String        @unique
+    platform   String(storage: varchar, length: 20)
+    appVersion String(storage: varchar, length: 20)? @map("app_version")
+    lastUsedAt Timestamptz6? @map("last_used_at")
+    createdAt  Timestamptz6  @default(now()) @map("created_at")
+
+    user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+    @@index([userId], map: "idx_push_user")
+    @@map("device_push_tokens")
+  }
+
+  model UserIdentity {
+    id             Uuid                  @id @default(sql`gen_random_uuid()`)
+    userId         Uuid                  @map("user_id")
+    provider       pg.enum(AuthProvider)
+    providerUserId String(storage: varchar, length: 100) @map("provider_user_id")
+    email          String?
+    createdAt      Timestamptz6          @default(now()) @map("created_at")
+    lastLoginAt    Timestamptz6?         @map("last_login_at")
+
+    user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+    @@unique([provider, providerUserId])
+    @@index([userId], map: "idx_identity_user")
+    @@map("user_identities")
+  }
+
+  model EmailOtp {
+    id         Uuid                @id @default(sql`gen_random_uuid()`)
+    userId     Uuid?               @map("user_id")
+    email      String
+    purpose    pg.enum(OtpPurpose)
+    codeHash   String              @map("code_hash")
+    attempts   Int(storage: int2)  @default(0)
+    expiresAt  Timestamptz6        @map("expires_at")
+    consumedAt Timestamptz6?       @map("consumed_at")
+    ipAddress  Inet?               @map("ip_address")
+    createdAt  Timestamptz6        @default(now()) @map("created_at")
+
+    user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+    @@check(expression: sql`attempts >= 0`, name: "chk_email_otps_attempts")
+    @@index([email, purpose, createdAt], map: "idx_otp_lookup")
+    @@index([email, purpose], unique: true, where: sql`(consumed_at IS NULL)`, map: "uq_otp_active")
+    @@map("email_otps")
+  }
+
+  // ===== 2. CATALOG =====
+  model CropCatalog {
+    id               Int          @id @default(autoincrement())
+    code             String(storage: varchar, length: 40)  @unique
+    name             String(storage: varchar, length: 100)
+    description      String?
+    iconUrl          String?      @map("icon_url")
+    seedPrice        Int          @map("seed_price")
+    baseSellPrice    Int          @map("base_sell_price")
+    growthMinutes    Int          @map("growth_minutes")
+    waterIntervalMin Int          @map("water_interval_min")
+    yieldMin         Int          @default(1) @map("yield_min")
+    yieldMax         Int          @default(1) @map("yield_max")
+    unlockLevel      Int          @default(1) @map("unlock_level")
+    isActive         Boolean      @default(true) @map("is_active")
+    createdAt        Timestamptz6 @default(now()) @map("created_at")
+    updatedAt        Timestamptz6 @default(now()) @map("updated_at")
+
+    // --- back-relations ---
+    growthStages       CropGrowthStage[]
+    sensorThresholds   SensorThreshold[]
+    cropBatches        CropBatch[]
+    virtualPlots       VirtualPlot[]
+    playerInventory    PlayerInventory[]
+    inventoryLedger    InventoryLedger[]
+    farmingActions     FarmingAction[]
+    questGoals         QuestTemplate[]       @relation("questGoalCrop")
+    questRewards       QuestTemplate[]       @relation("questRewardCrop")
+    physicalProducts   PhysicalProduct[]
+    rewardRules        RewardRule[]
+    redemptionRequests RedemptionRequest[]
+    marketListings     MarketListing[]
+    marketTrades       MarketTrade[]
+    priceSnapshots     MarketPriceSnapshot[]
+    sensorAlerts       SensorAlert[]
+
+    @@check(
+      expression: sql`yield_min >= 1 AND yield_max >= yield_min AND growth_minutes > 0 AND water_interval_min > 0 AND seed_price >= 0 AND base_sell_price >= 0 AND unlock_level >= 1`,
+      name: "chk_crop_catalog_values"
+    )
+    @@map("crop_catalog")
+  }
+
+  model CropGrowthStage {
+    cropId    Int                                 @map("crop_id")
+    stageNo   Int(storage: int2)                  @map("stage_no")
+    name      String(storage: varchar, length: 50)
+    startPct  Decimal(precision: 5, scale: 2)     @map("start_pct")
+    prefabKey String(storage: varchar, length: 100)? @map("prefab_key")
+    imageUrl  String?                             @map("image_url")
+
+    crop CropCatalog @relation(fields: [cropId], references: [id], onDelete: Cascade)
+
+    @@id([cropId, stageNo])
+    @@unique([cropId, startPct], map: "uq_crop_growth_stage_pct")
+    @@check(expression: sql`stage_no >= 1`, name: "chk_crop_growth_stages_stage_no")
+    @@check(expression: sql`start_pct BETWEEN 0 AND 100`, name: "chk_crop_growth_stages_start_pct")
+    @@map("crop_growth_stages")
+  }
+
+  model SensorThreshold {
+    id      Int                           @id @default(autoincrement())
+    cropId  Int                           @map("crop_id")
+    metric  pg.enum(SensorMetric)
+    unit    String(storage: varchar, length: 16)
+    okMin   Decimal(precision: 8, scale: 2)  @map("ok_min")
+    okMax   Decimal(precision: 8, scale: 2)  @map("ok_max")
+    warnMin Decimal(precision: 8, scale: 2)? @map("warn_min")
+    warnMax Decimal(precision: 8, scale: 2)? @map("warn_max")
+
+    crop         CropCatalog   @relation(fields: [cropId], references: [id], onDelete: Cascade)
+    sensorAlerts SensorAlert[]
+
+    @@unique([cropId, metric])
+    @@check(
+      expression: sql`ok_min < ok_max AND (warn_min IS NULL) = (warn_max IS NULL) AND (warn_min IS NULL OR (warn_min <= ok_min AND warn_max >= ok_max))`,
+      name: "chk_sensor_thresholds_range"
+    )
+    @@map("sensor_thresholds")
+  }
+
+  model GameConfig {
+    key         String(storage: varchar, length: 80) @id
+    value       Jsonb
+    description String?
+    updatedBy   Uuid?        @map("updated_by")
+    updatedAt   Timestamptz6 @default(now()) @map("updated_at")
+
+    updater User? @relation(fields: [updatedBy], references: [id], onDelete: SetNull)
+
+    @@map("game_config")
+  }
+
+  // ===== 3. NÔNG TRẠI THẬT & IoT REGISTRY =====
+  model PhysicalPlot {
+    id               Uuid                 @id @default(sql`gen_random_uuid()`)
+    code             String(storage: varchar, length: 40)  @unique
+    name             String(storage: varchar, length: 100)
+    farmerId         Uuid?                @map("farmer_id")
+    locationDesc     String?              @map("location_desc")
+    imageUrl         String?              @map("image_url")
+    imageUpdatedAt   Timestamptz6?        @map("image_updated_at")
+    latitude         Decimal(precision: 9, scale: 6)?
+    longitude        Decimal(precision: 9, scale: 6)?
+    areaM2           Decimal(precision: 10, scale: 2)? @map("area_m2")
+    status           pg.enum(PplotStatus) @default("active")
+    allowVirtualLink Boolean              @default(true) @map("allow_virtual_link")
+    createdAt        Timestamptz6         @default(now()) @map("created_at")
+    updatedAt        Timestamptz6         @default(now()) @map("updated_at")
+
+    farmer User? @relation(fields: [farmerId], references: [id], onDelete: SetNull)
+
+    // --- back-relations ---
+    iotDevices     IotDevice[]
+    cropBatches    CropBatch[]
+    virtualPlots   VirtualPlot[]
+    sensorAlerts   SensorAlert[]
+    plotSyncEvents PlotSyncEvent[]
+    sensorLatest   cronks_iot.SensorLatest[]
+
+    @@check(expression: sql`latitude BETWEEN -90 AND 90`, name: "chk_physical_plots_latitude")
+    @@check(expression: sql`longitude BETWEEN -180 AND 180`, name: "chk_physical_plots_longitude")
+    @@check(expression: sql`area_m2 > 0`, name: "chk_physical_plots_area_m2")
+    @@map("physical_plots")
+  }
+
+  model IotDevice {
+    id             Uuid                    @id @default(sql`gen_random_uuid()`)
+    deviceCode     String(storage: varchar, length: 80) @unique @map("device_code")
+    externalId     String(storage: varchar, length: 120)? @map("external_id")
+    physicalPlotId Uuid?                   @map("physical_plot_id")
+    name           String(storage: varchar, length: 100)?
+    deviceType     String(storage: varchar, length: 40) @default("sensor_node") @map("device_type")
+    metrics        pg.enum(SensorMetric)?[] @default(sql`'{}'`)
+    status         pg.enum(DeviceStatus)   @default("offline")
+    lastSeenAt     Timestamptz6?           @map("last_seen_at")
+    settings       Jsonb                   @default(json`{}`)
+    createdAt      Timestamptz6            @default(now()) @map("created_at")
+    updatedAt      Timestamptz6            @default(now()) @map("updated_at")
+
+    physicalPlot PhysicalPlot? @relation(fields: [physicalPlotId], references: [id], onDelete: SetNull)
+
+    // --- back-relations ---
+    sensorAlerts SensorAlert[]
+    sensorLatest cronks_iot.SensorLatest[]
+
+    @@index([physicalPlotId], map: "idx_devices_plot")
+    @@map("iot_devices")
+  }
+
+  model CropBatch {
+    id                  Uuid                 @id @default(sql`gen_random_uuid()`)
+    physicalPlotId      Uuid                 @map("physical_plot_id")
+    cropId              Int                  @map("crop_id")
+    batchCode           String(storage: varchar, length: 50) @unique @map("batch_code")
+    plantingDate        Date                 @map("planting_date")
+    expectedHarvestDate Date?                @map("expected_harvest_date")
+    expectedYield       Decimal(precision: 12, scale: 2)? @map("expected_yield")
+    yieldUnit           String(storage: varchar, length: 16) @default("kg") @map("yield_unit")
+    status              pg.enum(BatchStatus) @default("planned")
+    notes               String?
+    createdBy           Uuid?                @map("created_by")
+    createdAt           Timestamptz6         @default(now()) @map("created_at")
+    updatedAt           Timestamptz6         @default(now()) @map("updated_at")
+
+    physicalPlot PhysicalPlot @relation(fields: [physicalPlotId], references: [id], onDelete: Restrict)
+    crop         CropCatalog  @relation(fields: [cropId], references: [id], onDelete: NoAction)
+    creator      User?        @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+
+    // --- back-relations ---
+    productionRecords CropProductionRecord[]
+    physicalProducts  PhysicalProduct[]
+
+    @@check(expression: sql`expected_yield >= 0`, name: "chk_crop_batches_expected_yield")
+    @@check(expression: sql`expected_harvest_date IS NULL OR expected_harvest_date >= planting_date`, name: "chk_crop_batches_harvest_date")
+    @@index([physicalPlotId, status], map: "idx_batches_plot")
+    //@@index([physicalPlotId], unique: true, where: sql`(status = 'growing')`, map: "uq_batch_growing_per_plot")
+    @@map("crop_batches")
+  }
+
+  model CropProductionRecord {
+    id           BigInt                           @id @default(autoincrement())
+    batchId      Uuid                             @map("batch_id")
+    recordedAt   Timestamptz6                     @default(now()) @map("recorded_at")
+    harvestedQty Decimal(precision: 12, scale: 2) @map("harvested_qty")
+    unit         String(storage: varchar, length: 16) @default("kg")
+    qualityGrade String(storage: varchar, length: 10)? @map("quality_grade")
+    note         String?
+    recordedBy   Uuid?                            @map("recorded_by")
+
+    batch    CropBatch @relation(fields: [batchId], references: [id], onDelete: Restrict)
+    recorder User?     @relation(fields: [recordedBy], references: [id], onDelete: SetNull)
+
+    // --- back-relations ---
+    stockMovements ProductStockMovement[]
+
+    @@check(expression: sql`harvested_qty >= 0`, name: "chk_crop_production_records_harvested_qty")
+    @@index([batchId, recordedAt], map: "idx_prod_batch")
+    @@map("crop_production_records")
+  }
+
+  // ===== 4. GAME =====
+  model PlayerProfile {
+    userId           Uuid         @id @map("user_id")
+    displayName      String(storage: varchar, length: 50) @map("display_name")
+    avatarKey        String(storage: varchar, length: 60)? @map("avatar_key")
+    level            Int          @default(1)
+    xp               BigInt       @default(0)
+    coins            BigInt       @default(0)
+    totalPlaytimeSec BigInt       @default(0) @map("total_playtime_sec")
+    tutorialDone     Boolean      @default(false) @map("tutorial_done")
+    createdAt        Timestamptz6 @default(now()) @map("created_at")
+    updatedAt        Timestamptz6 @default(now()) @map("updated_at")
+
+    user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+    @@check(expression: sql`level >= 1`, name: "chk_player_profiles_level")
+    @@check(expression: sql`xp >= 0`, name: "chk_player_profiles_xp")
+    @@check(expression: sql`coins >= 0`, name: "chk_player_profiles_coins")
+    @@check(expression: sql`total_playtime_sec >= 0`, name: "chk_player_profiles_total_playtime_sec")
+    @@map("player_profiles")
+  }
+
+  model GameProgress {
+    userId     Uuid          @id @map("user_id")
+    version    Int           @default(1)
+    data       Jsonb         @default(json`{}`)
+    clientTime Timestamptz6? @map("client_time")
+    updatedAt  Timestamptz6  @default(now()) @map("updated_at")
+
+    user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+    @@map("game_progress")
+  }
+
+  model PlayerSession {
+    id              BigInt        @id @default(autoincrement())
+    userId          Uuid          @map("user_id")
+    startedAt       Timestamptz6  @default(now()) @map("started_at")
+    lastHeartbeatAt Timestamptz6  @default(now()) @map("last_heartbeat_at")
+    endedAt         Timestamptz6? @map("ended_at")
+    platform        String(storage: varchar, length: 20)?
+    appVersion      String(storage: varchar, length: 20)? @map("app_version")
+
+    user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+    @@check(expression: sql`ended_at >= started_at`, name: "chk_player_sessions_ended_at")
+    @@index([userId, startedAt], map: "idx_sessions_user")
+    @@map("player_sessions")
+  }
+
+  model VirtualPlot {
+    id             Uuid                             @id @default(sql`gen_random_uuid()`)
+    userId         Uuid                             @map("user_id")
+    slotIndex      Int(storage: int2)               @map("slot_index")
+    physicalPlotId Uuid?                            @map("physical_plot_id")
+    cropId         Int?                             @map("crop_id")
+    status         pg.enum(VplotStatus)             @default("empty")
+    plantedAt      Timestamptz6?                    @map("planted_at")
+    stageNo        Int(storage: int2)?              @map("stage_no")
+    waterLevel     Decimal(precision: 5, scale: 2)  @default(0) @map("water_level")
+    health         Decimal(precision: 5, scale: 2)  @default(100)
+    delayMinutes   Int                              @default(0) @map("delay_minutes")
+    lastWateredAt  Timestamptz6?                    @map("last_watered_at")
+    harvestReadyAt Timestamptz6?                    @map("harvest_ready_at")
+    createdAt      Timestamptz6                     @default(now()) @map("created_at")
+    updatedAt      Timestamptz6                     @default(now()) @map("updated_at")
+
+    user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+    physicalPlot PhysicalPlot? @relation(fields: [physicalPlotId], references: [id], onDelete: SetNull)
+    crop         CropCatalog?  @relation(fields: [cropId], references: [id], onDelete: NoAction)
+
+    // --- back-relations ---
+    farmingActions FarmingAction[]
+    plotSyncEvents PlotSyncEvent[]
+
+    @@unique([userId, slotIndex])
+    @@check(expression: sql`slot_index >= 0`, name: "chk_virtual_plots_slot_index")
+    @@check(expression: sql`water_level BETWEEN 0 AND 100`, name: "chk_virtual_plots_water_level")
+    @@check(expression: sql`health BETWEEN 0 AND 100`, name: "chk_virtual_plots_health")
+    @@check(expression: sql`delay_minutes >= 0`, name: "chk_virtual_plots_delay_minutes")
+    @@index([physicalPlotId], map: "idx_vplots_physical")
+    @@map("virtual_plots")
+  }
+
+  model PlayerInventory {
+    userId    Uuid              @map("user_id")
+    kind      pg.enum(ItemKind)
+    cropId    Int               @map("crop_id")
+    quantity  Int               @default(0)
+    updatedAt Timestamptz6      @default(now()) @map("updated_at")
+
+    user User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+    crop CropCatalog @relation(fields: [cropId], references: [id], onDelete: NoAction)
+
+    @@id([userId, kind, cropId])
+    @@check(expression: sql`quantity >= 0`, name: "chk_player_inventory_quantity")
+    @@map("player_inventory")
+  }
+
+  model InventoryLedger {
+    id             BigInt                   @id @default(autoincrement())
+    userId         Uuid                     @map("user_id")
+    kind           pg.enum(ItemKind)
+    cropId         Int                      @map("crop_id")
+    delta          Int
+    quantityAfter  Int                      @map("quantity_after")
+    reason         pg.enum(InventoryReason)
+    refType        String(storage: varchar, length: 30)? @map("ref_type")
+    refId          String(storage: varchar, length: 64)? @map("ref_id")
+    idempotencyKey String(storage: varchar, length: 80)  @map("idempotency_key")
+    createdAt      Timestamptz6             @default(now()) @map("created_at")
+
+    user User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+    crop CropCatalog @relation(fields: [cropId], references: [id], onDelete: NoAction)
+
+    @@unique([userId, idempotencyKey, kind, cropId])
+    @@check(expression: sql`delta <> 0`, name: "chk_inventory_ledger_delta")
+    @@check(expression: sql`quantity_after >= 0`, name: "chk_inventory_ledger_quantity_after")
+    @@index([userId, createdAt], map: "idx_invledger_user")
+    @@index([userId, kind, cropId, createdAt], map: "idx_invledger_item")
+    @@map("inventory_ledger")
+  }
+
+  model FarmingAction {
+    id             BigInt                  @id @default(autoincrement())
+    userId         Uuid                    @map("user_id")
+    virtualPlotId  Uuid?                   @map("virtual_plot_id")
+    action         pg.enum(FarmActionType)
+    cropId         Int?                    @map("crop_id")
+    quantity       Int?
+    payload        Jsonb                   @default(json`{}`)
+    idempotencyKey String(storage: varchar, length: 80) @map("idempotency_key")
+    clientTime     Timestamptz6?           @map("client_time")
+    createdAt      Timestamptz6            @default(now()) @map("created_at")
+
+    user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+    virtualPlot VirtualPlot? @relation(fields: [virtualPlotId], references: [id], onDelete: SetNull)
+    crop        CropCatalog? @relation(fields: [cropId], references: [id], onDelete: NoAction)
+
+    @@unique([userId, idempotencyKey])
+    @@check(expression: sql`quantity >= 0`, name: "chk_farming_actions_quantity")
+    @@index([userId, createdAt], map: "idx_actions_user")
+    @@map("farming_actions")
+  }
+
+  model QuestTemplate {
+    id               Int                      @id @default(autoincrement())
+    code             String(storage: varchar, length: 50) @unique
+    title            String(storage: varchar, length: 150)
+    description      String?
+    npcCode          String(storage: varchar, length: 50)? @map("npc_code")
+    repeatType       pg.enum(QuestRepeatType) @default("once") @map("repeat_type")
+    goalAction       pg.enum(FarmActionType)  @map("goal_action")
+    goalCropId       Int?                     @map("goal_crop_id")
+    goalQuantity     Int                      @map("goal_quantity")
+    rewardCoins      Int                      @default(0) @map("reward_coins")
+    rewardXp         Int                      @default(0) @map("reward_xp")
+    rewardItemKind   pg.enum(ItemKind)?       @map("reward_item_kind")
+    rewardItemCropId Int?                     @map("reward_item_crop_id")
+    rewardItemQty    Int                      @default(0) @map("reward_item_qty")
+    minLevel         Int                      @default(1) @map("min_level")
+    isActive         Boolean                  @default(true) @map("is_active")
+    updatedBy        Uuid?                    @map("updated_by")
+    updatedAt        Timestamptz6             @default(now()) @map("updated_at")
+
+    goalCrop   CropCatalog? @relation("questGoalCrop", fields: [goalCropId], references: [id], onDelete: NoAction)
+    rewardCrop CropCatalog? @relation("questRewardCrop", fields: [rewardItemCropId], references: [id], onDelete: NoAction)
+    updater    User?        @relation(fields: [updatedBy], references: [id], onDelete: SetNull)
+
+    // --- back-relations ---
+    playerQuests PlayerQuest[]
+
+    @@check(expression: sql`goal_quantity > 0`, name: "chk_quest_templates_goal_quantity")
+    @@check(expression: sql`reward_coins >= 0`, name: "chk_quest_templates_reward_coins")
+    @@check(expression: sql`reward_xp >= 0`, name: "chk_quest_templates_reward_xp")
+    @@check(expression: sql`reward_item_qty >= 0`, name: "chk_quest_templates_reward_item_qty")
+    @@check(expression: sql`min_level >= 1`, name: "chk_quest_templates_min_level")
+    @@check(
+      expression: sql`(reward_item_qty = 0 AND reward_item_kind IS NULL AND reward_item_crop_id IS NULL) OR (reward_item_qty > 0 AND reward_item_kind IS NOT NULL AND reward_item_crop_id IS NOT NULL)`,
+      name: "chk_quest_templates_reward_item"
+    )
+    @@map("quest_templates")
+  }
+
+  model PlayerQuest {
+    id          Uuid                 @id @default(sql`gen_random_uuid()`)
+    userId      Uuid                 @map("user_id")
+    questId     Int                  @map("quest_id")
+    cycleKey    String(storage: varchar, length: 20) @default("once") @map("cycle_key")
+    progress    Int                  @default(0)
+    status      pg.enum(QuestStatus) @default("in_progress")
+    acceptedAt  Timestamptz6         @default(now()) @map("accepted_at")
+    completedAt Timestamptz6?        @map("completed_at")
+    claimedAt   Timestamptz6?        @map("claimed_at")
+
+    user  User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+    quest QuestTemplate @relation(fields: [questId], references: [id], onDelete: NoAction)
+
+    @@unique([userId, questId, cycleKey])
+    @@check(expression: sql`progress >= 0`, name: "chk_player_quests_progress")
+    @@index([userId, status], map: "idx_pquests_status")
+    @@map("player_quests")
+  }
+
+  model CoinLedger {
+    id             BigInt                @id @default(autoincrement())
+    userId         Uuid                  @map("user_id")
+    amount         BigInt
+    balanceAfter   BigInt                @map("balance_after")
+    reason         pg.enum(LedgerReason)
+    refType        String(storage: varchar, length: 30)? @map("ref_type")
+    refId          String(storage: varchar, length: 64)? @map("ref_id")
+    idempotencyKey String(storage: varchar, length: 80)  @map("idempotency_key")
+    createdBy      Uuid?                 @map("created_by")
+    createdAt      Timestamptz6          @default(now()) @map("created_at")
+
+    user    User  @relation("coinLedgerUser", fields: [userId], references: [id], onDelete: Restrict)
+    creator User? @relation("coinLedgerCreator", fields: [createdBy], references: [id], onDelete: SetNull)
+
+    @@unique([userId, idempotencyKey])
+    @@check(expression: sql`amount <> 0`, name: "chk_coin_ledger_amount")
+    @@check(expression: sql`balance_after >= 0`, name: "chk_coin_ledger_balance_after")
+    @@index([userId, createdAt], map: "idx_ledger_user")
+    @@map("coin_ledger")
+  }
+
+  model XpLedger {
+    id             BigInt            @id @default(autoincrement())
+    userId         Uuid              @map("user_id")
+    amount         BigInt
+    xpAfter        BigInt            @map("xp_after")
+    levelBefore    Int               @map("level_before")
+    levelAfter     Int               @map("level_after")
+    reason         pg.enum(XpReason)
+    refType        String(storage: varchar, length: 30)? @map("ref_type")
+    refId          String(storage: varchar, length: 64)? @map("ref_id")
+    idempotencyKey String(storage: varchar, length: 80)  @map("idempotency_key")
+    createdBy      Uuid?             @map("created_by")
+    createdAt      Timestamptz6      @default(now()) @map("created_at")
+
+    user    User  @relation("xpLedgerUser", fields: [userId], references: [id], onDelete: Restrict)
+    creator User? @relation("xpLedgerCreator", fields: [createdBy], references: [id], onDelete: SetNull)
+
+    @@unique([userId, idempotencyKey])
+    @@check(expression: sql`amount <> 0`, name: "chk_xp_ledger_amount")
+    @@check(expression: sql`xp_after >= 0`, name: "chk_xp_ledger_xp_after")
+    @@check(expression: sql`level_before >= 1`, name: "chk_xp_ledger_level_before")
+    @@check(expression: sql`level_after >= 1`, name: "chk_xp_ledger_level_after")
+    @@index([userId, createdAt], map: "idx_xpledger_user")
+    @@map("xp_ledger")
+  }
+
+  // ===== 5. NÔNG SẢN THẬT & ĐỔI QUÀ =====
+  // (CREATE SEQUENCE cronks_core.redemption_order_seq -> xem extras.sql)
+
+  model PhysicalProduct {
+    id          Uuid                             @id @default(sql`gen_random_uuid()`)
+    sku         String(storage: varchar, length: 40)  @unique
+    name        String(storage: varchar, length: 150)
+    description String?
+    cropId      Int?                             @map("crop_id")
+    cropBatchId Uuid?                            @map("crop_batch_id")
+    imageUrl    String?                          @map("image_url")
+    unit        String(storage: varchar, length: 16) @default("kg")
+    stockQty    Decimal(precision: 12, scale: 2) @default(0) @map("stock_qty")
+    reservedQty Decimal(precision: 12, scale: 2) @default(0) @map("reserved_qty")
+    isAvailable Boolean                          @default(true) @map("is_available")
+    createdBy   Uuid?                            @map("created_by")
+    createdAt   Timestamptz6                     @default(now()) @map("created_at")
+    updatedAt   Timestamptz6                     @default(now()) @map("updated_at")
+
+    crop      CropCatalog? @relation(fields: [cropId], references: [id], onDelete: NoAction)
+    cropBatch CropBatch?   @relation(fields: [cropBatchId], references: [id], onDelete: SetNull)
+    creator   User?        @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+
+    // --- back-relations ---
+    rewardRules        RewardRule[]
+    redemptionRequests RedemptionRequest[]
+    stockMovements     ProductStockMovement[]
+
+    @@check(expression: sql`stock_qty >= 0 AND reserved_qty >= 0 AND reserved_qty <= stock_qty`, name: "chk_physical_products_qty")
+    @@map("physical_products")
+  }
+
+  model RewardRule {
+    id                          Int          @id @default(autoincrement())
+    productId                   Uuid         @map("product_id")
+    coinCost                    Int          @default(0) @map("coin_cost")
+    requiredCropId              Int?         @map("required_crop_id")
+    requiredCropQty             Int          @default(0) @map("required_crop_qty")
+    minLevel                    Int          @default(1) @map("min_level")
+    maxQtyPerRequest            Int          @default(1) @map("max_qty_per_request")
+    maxRequestsPerUserPerMonth  Int?         @map("max_requests_per_user_per_month")
+    isActive                    Boolean      @default(true) @map("is_active")
+    createdAt                   Timestamptz6 @default(now()) @map("created_at")
+
+    product      PhysicalProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+    requiredCrop CropCatalog?    @relation(fields: [requiredCropId], references: [id], onDelete: NoAction)
+
+    // --- back-relations ---
+    redemptionRequests RedemptionRequest[]
+
+    @@check(expression: sql`coin_cost >= 0`, name: "chk_reward_rules_coin_cost")
+    @@check(expression: sql`required_crop_qty >= 0`, name: "chk_reward_rules_required_crop_qty")
+    @@check(expression: sql`min_level >= 1`, name: "chk_reward_rules_min_level")
+    @@check(expression: sql`max_qty_per_request > 0`, name: "chk_reward_rules_max_qty_per_request")
+    @@check(expression: sql`max_requests_per_user_per_month > 0`, name: "chk_reward_rules_max_requests")
+    @@check(expression: sql`coin_cost > 0 OR required_crop_qty > 0`, name: "chk_reward_rules_nonzero_cost")
+    @@check(
+      expression: sql`(required_crop_qty = 0 AND required_crop_id IS NULL) OR (required_crop_qty > 0 AND required_crop_id IS NOT NULL)`,
+      name: "chk_reward_rules_required_crop"
+    )
+    @@index([productId], unique: true, where: sql`is_active`, map: "uq_reward_rule_active")
+    @@map("reward_rules")
+  }
+
+  model RedemptionRequest {
+    id                 Uuid                      @id @default(sql`gen_random_uuid()`)
+    orderCode          String(storage: varchar, length: 24)  @unique @map("order_code")
+    userId             Uuid                      @map("user_id")
+    productId          Uuid                      @map("product_id")
+    productName        String(storage: varchar, length: 150) @map("product_name")
+    productImageUrl    String?                   @map("product_image_url")
+    unit               String(storage: varchar, length: 16)
+    ruleId             Int?                      @map("rule_id")
+    quantity           Int
+    coinCost           BigInt                    @default(0) @map("coin_cost")
+    cropCostId         Int?                      @map("crop_cost_id")
+    cropCostQty        Int                       @default(0) @map("crop_cost_qty")
+    status             pg.enum(RedemptionStatus) @default("pending")
+    receiverName       String(storage: varchar, length: 100) @map("receiver_name")
+    receiverPhone      String(storage: varchar, length: 20)  @map("receiver_phone")
+    deliveryAddress    String                    @map("delivery_address")
+    deliveryNote       String?                   @map("delivery_note")
+    carrier            String(storage: varchar, length: 60)?
+    trackingCode       String(storage: varchar, length: 60)? @map("tracking_code")
+    expectedDeliveryAt Date?                     @map("expected_delivery_at")
+    reviewedBy         Uuid?                     @map("reviewed_by")
+    reviewedAt         Timestamptz6?             @map("reviewed_at")
+    rejectReason       String?                   @map("reject_reason")
+    shippedAt          Timestamptz6?             @map("shipped_at")
+    deliveredAt        Timestamptz6?             @map("delivered_at")
+    idempotencyKey     String(storage: varchar, length: 80)  @map("idempotency_key")
+    createdAt          Timestamptz6              @default(now()) @map("created_at")
+    updatedAt          Timestamptz6              @default(now()) @map("updated_at")
+
+    user     User            @relation("redemptionRequester", fields: [userId], references: [id], onDelete: Restrict)
+    product  PhysicalProduct @relation(fields: [productId], references: [id], onDelete: Restrict)
+    rule     RewardRule?     @relation(fields: [ruleId], references: [id], onDelete: SetNull)
+    cropCost CropCatalog?    @relation(fields: [cropCostId], references: [id], onDelete: NoAction)
+    reviewer User?           @relation("redemptionReviewer", fields: [reviewedBy], references: [id], onDelete: SetNull)
+
+    // --- back-relations ---
+    statusHistory  RedemptionStatusHistory[]
+    stockMovements ProductStockMovement[]
+
+    @@unique([userId, idempotencyKey])
+    @@check(expression: sql`quantity > 0`, name: "chk_redemption_requests_quantity")
+    @@check(expression: sql`coin_cost >= 0`, name: "chk_redemption_requests_coin_cost")
+    @@check(expression: sql`crop_cost_qty >= 0`, name: "chk_redemption_requests_crop_cost_qty")
+    @@check(
+      expression: sql`(crop_cost_qty = 0 AND crop_cost_id IS NULL) OR (crop_cost_qty > 0 AND crop_cost_id IS NOT NULL)`,
+      name: "chk_redemption_crop_cost"
+    )
+    @@check(expression: sql`coin_cost > 0 OR crop_cost_qty > 0`, name: "chk_redemption_nonzero_cost")
+    @@index([status, createdAt], map: "idx_redeem_status")
+    @@index([userId, createdAt], map: "idx_redeem_user")
+    @@index([userId, status, createdAt], map: "idx_redeem_user_status")
+    @@map("redemption_requests")
+  }
+
+  model RedemptionStatusHistory {
+    id           BigInt                     @id @default(autoincrement())
+    redemptionId Uuid                       @map("redemption_id")
+    fromStatus   pg.enum(RedemptionStatus)? @map("from_status")
+    toStatus     pg.enum(RedemptionStatus)  @map("to_status")
+    changedBy    Uuid?                      @map("changed_by")
+    note         String?
+    createdAt    Timestamptz6               @default(now()) @map("created_at")
+
+    redemption RedemptionRequest @relation(fields: [redemptionId], references: [id], onDelete: Restrict)
+    changer    User?             @relation(fields: [changedBy], references: [id], onDelete: SetNull)
+
+    @@index([redemptionId, createdAt], map: "idx_redeem_hist")
+    @@map("redemption_status_history")
+  }
+
+  model ProductStockMovement {
+    id                 BigInt                           @id @default(autoincrement())
+    productId          Uuid                             @map("product_id")
+    moveType           pg.enum(StockMoveType)           @map("move_type")
+    quantity           Decimal(precision: 12, scale: 2)
+    redemptionId       Uuid?                            @map("redemption_id")
+    productionRecordId BigInt?                          @map("production_record_id")
+    note               String?
+    createdBy          Uuid?                            @map("created_by")
+    createdAt          Timestamptz6                     @default(now()) @map("created_at")
+
+    product          PhysicalProduct       @relation(fields: [productId], references: [id], onDelete: Restrict)
+    redemption       RedemptionRequest?    @relation(fields: [redemptionId], references: [id], onDelete: Restrict)
+    productionRecord CropProductionRecord? @relation(fields: [productionRecordId], references: [id], onDelete: Restrict)
+    creator          User?                 @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+
+    @@check(expression: sql`quantity <> 0 AND (move_type = 'adjust' OR quantity > 0)`, name: "chk_product_stock_movements_quantity")
+    @@index([productId, createdAt], map: "idx_stockmv_product")
+    @@map("product_stock_movements")
+  }
+
+  // ===== 6. MARKETPLACE =====
+  model MarketListing {
+    id                Uuid                   @id @default(sql`gen_random_uuid()`)
+    sellerId          Uuid                   @map("seller_id")
+    cropId            Int                    @map("crop_id")
+    quantityTotal     Int                    @map("quantity_total")
+    quantityRemaining Int                    @map("quantity_remaining")
+    unitPrice         Int                    @map("unit_price")
+    status            pg.enum(ListingStatus) @default("open")
+    expiresAt         Timestamptz6?          @map("expires_at")
+    createdAt         Timestamptz6           @default(now()) @map("created_at")
+    updatedAt         Timestamptz6           @default(now()) @map("updated_at")
+
+    seller User        @relation(fields: [sellerId], references: [id], onDelete: Restrict)
+    crop   CropCatalog @relation(fields: [cropId], references: [id], onDelete: NoAction)
+
+    // --- back-relations ---
+    trades MarketTrade[]
+
+    @@check(expression: sql`quantity_total > 0`, name: "chk_market_listings_quantity_total")
+    @@check(expression: sql`unit_price > 0`, name: "chk_market_listings_unit_price")
+    @@check(expression: sql`quantity_remaining BETWEEN 0 AND quantity_total`, name: "chk_market_listings_quantity_remaining")
+    @@check(
+      expression: sql`(status = 'open' AND quantity_remaining > 0) OR (status = 'sold' AND quantity_remaining = 0) OR status IN ('cancelled', 'expired')`,
+      name: "chk_market_listings_status_quantity"
+    )
+    @@index([sellerId, createdAt], map: "idx_listings_seller")
+    @@index([status, expiresAt], map: "idx_listings_expiry")
+    //@@index([cropId, unitPrice], where: sql`(status = 'open')`, map: "idx_listings_open")
+    @@map("market_listings")
+  }
+
+  model MarketTrade {
+    id             BigInt       @id @default(autoincrement())
+    listingId      Uuid         @map("listing_id")
+    buyerId        Uuid         @map("buyer_id")
+    sellerId       Uuid         @map("seller_id")
+    cropId         Int          @map("crop_id")
+    quantity       Int
+    unitPrice      Int          @map("unit_price")
+    totalPrice     BigInt       @map("total_price")
+    fee            BigInt       @default(0)
+    idempotencyKey String(storage: varchar, length: 80) @map("idempotency_key")
+    createdAt      Timestamptz6 @default(now()) @map("created_at")
+
+    listing MarketListing @relation(fields: [listingId], references: [id], onDelete: Restrict)
+    buyer   User          @relation("tradeBuyer", fields: [buyerId], references: [id], onDelete: Restrict)
+    seller  User          @relation("tradeSeller", fields: [sellerId], references: [id], onDelete: Restrict)
+    crop    CropCatalog   @relation(fields: [cropId], references: [id], onDelete: NoAction)
+
+    @@unique([buyerId, idempotencyKey])
+    @@check(expression: sql`quantity > 0`, name: "chk_market_trades_quantity")
+    @@check(expression: sql`unit_price > 0`, name: "chk_market_trades_unit_price")
+    @@check(expression: sql`seller_id <> buyer_id`, name: "chk_market_trades_parties")
+    @@check(expression: sql`total_price = quantity::bigint * unit_price`, name: "chk_market_trades_total_price")
+    @@check(expression: sql`fee BETWEEN 0 AND total_price`, name: "chk_market_trades_fee")
+    @@index([buyerId, createdAt], map: "idx_trades_buyer")
+    @@index([sellerId, createdAt], map: "idx_trades_seller")
+    @@index([cropId, createdAt], map: "idx_trades_crop")
+    @@map("market_trades")
+  }
+
+  model MarketPriceSnapshot {
+    id           BigInt               @id @default(autoincrement())
+    cropId       Int                  @map("crop_id")
+    computedAt   Timestamptz6         @default(now()) @map("computed_at")
+    basePrice    Int                  @map("base_price")
+    dynamicPrice Int                  @map("dynamic_price")
+    supplyQty    Int                  @default(0) @map("supply_qty")
+    demandQty    Int                  @default(0) @map("demand_qty")
+    source       pg.enum(PriceSource) @default("algorithm")
+    details      Jsonb                @default(json`{}`)
+
+    crop CropCatalog @relation(fields: [cropId], references: [id], onDelete: NoAction)
+
+    @@check(expression: sql`base_price >= 0`, name: "chk_market_price_snapshots_base_price")
+    @@check(expression: sql`dynamic_price >= 0`, name: "chk_market_price_snapshots_dynamic_price")
+    @@check(expression: sql`supply_qty >= 0`, name: "chk_market_price_snapshots_supply_qty")
+    @@check(expression: sql`demand_qty >= 0`, name: "chk_market_price_snapshots_demand_qty")
+    @@index([cropId, computedAt], map: "idx_price_crop_time")
+    @@map("market_price_snapshots")
+  }
+
+  // ===== 7. IoT <-> GAME SYNC =====
+  model SensorAlert {
+    id             BigInt                @id @default(autoincrement())
+    physicalPlotId Uuid                  @map("physical_plot_id")
+    deviceId       Uuid?                 @map("device_id")
+    cropId         Int?                  @map("crop_id")
+    thresholdId    Int?                  @map("threshold_id")
+    metric         pg.enum(SensorMetric)
+    level          pg.enum(AlertLevel)
+    valueAtStart   Float                 @map("value_at_start")
+    lastValue      Float?                @map("last_value")
+    startedAt      Timestamptz6          @default(now()) @map("started_at")
+    resolvedAt     Timestamptz6?         @map("resolved_at")
+    createdAt      Timestamptz6          @default(now()) @map("created_at")
+
+    physicalPlot PhysicalPlot     @relation(fields: [physicalPlotId], references: [id], onDelete: Restrict)
+    device       IotDevice?       @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+    crop         CropCatalog?     @relation(fields: [cropId], references: [id], onDelete: SetNull)
+    threshold    SensorThreshold? @relation(fields: [thresholdId], references: [id], onDelete: SetNull)
+
+    // --- back-relations ---
+    syncEvents PlotSyncEvent[]
+
+    @@check(
+      expression: sql`value_at_start > '-Infinity'::double precision AND value_at_start < 'Infinity'::double precision`,
+      name: "chk_sensor_alerts_value_at_start"
+    )
+    @@check(
+      expression: sql`last_value IS NULL OR (last_value > '-Infinity'::double precision AND last_value < 'Infinity'::double precision)`,
+      name: "chk_sensor_alerts_last_value"
+    )
+    @@index([physicalPlotId, startedAt], map: "idx_alerts_plot")
+    @@index([level, startedAt], map: "idx_alerts_level")
+    @@index([physicalPlotId, metric], unique: true, where: sql`(resolved_at IS NULL)`, map: "uq_alert_open")
+    @@map("sensor_alerts")
+  }
+
+  model PlotSyncEvent {
+    id             BigInt                           @id @default(autoincrement())
+    virtualPlotId  Uuid                             @map("virtual_plot_id")
+    physicalPlotId Uuid                             @map("physical_plot_id")
+    alertId        BigInt?                          @map("alert_id")
+    metric         pg.enum(SensorMetric)?
+    sensorValue    Float?                           @map("sensor_value")
+    effect         pg.enum(SyncEffectType)
+    healthBefore   Decimal(precision: 5, scale: 2)? @map("health_before")
+    healthAfter    Decimal(precision: 5, scale: 2)? @map("health_after")
+    ruleKey        String(storage: varchar, length: 60) @map("rule_key")
+    tickKey        String(storage: varchar, length: 80) @map("tick_key")
+    details        Jsonb                            @default(json`{}`)
+    createdAt      Timestamptz6                     @default(now()) @map("created_at")
+
+    virtualPlot  VirtualPlot  @relation(fields: [virtualPlotId], references: [id], onDelete: Cascade)
+    physicalPlot PhysicalPlot @relation(fields: [physicalPlotId], references: [id], onDelete: Restrict)
+    alert        SensorAlert? @relation(fields: [alertId], references: [id], onDelete: SetNull)
+
+    @@unique([virtualPlotId, tickKey])
+    @@check(
+      expression: sql`sensor_value IS NULL OR (sensor_value > '-Infinity'::double precision AND sensor_value < 'Infinity'::double precision)`,
+      name: "chk_plot_sync_events_sensor_value"
+    )
+    @@check(expression: sql`health_before BETWEEN 0 AND 100`, name: "chk_plot_sync_events_health_before")
+    @@check(expression: sql`health_after BETWEEN 0 AND 100`, name: "chk_plot_sync_events_health_after")
+    @@index([virtualPlotId, createdAt], map: "idx_syncev_vplot")
+    @@index([physicalPlotId, createdAt], map: "idx_syncev_pplot")
+    @@map("plot_sync_events")
+  }
+
+  // ===== 8. AI LOG, AUDIT, NOTIFICATIONS, GUIDES =====
+  model AiRecommendation {
+    id           BigInt             @id @default(autoincrement())
+    userId       Uuid?              @map("user_id")
+    recType      pg.enum(AiRecType) @map("rec_type")
+    inputContext Jsonb              @map("input_context")
+    output       Jsonb
+    model        String(storage: varchar, length: 60)?
+    latencyMs    Int?               @map("latency_ms")
+    isFallback   Boolean            @default(false) @map("is_fallback")
+    accepted     Boolean?
+    createdAt    Timestamptz6       @default(now()) @map("created_at")
+
+    user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+    @@check(expression: sql`latency_ms >= 0`, name: "chk_ai_recommendations_latency_ms")
+    @@index([userId, createdAt], map: "idx_airec_user")
+    @@index([recType, createdAt], map: "idx_airec_type")
+    @@map("ai_recommendations")
+  }
+
+  model AuditLog {
+    id         BigInt             @id @default(autoincrement())
+    actorId    Uuid?              @map("actor_id")
+    actorRole  pg.enum(UserRole)? @map("actor_role")
+    action     String(storage: varchar, length: 60)
+    entityType String(storage: varchar, length: 40) @map("entity_type")
+    entityId   String(storage: varchar, length: 64)? @map("entity_id")
+    oldValue   Jsonb?             @map("old_value")
+    newValue   Jsonb?             @map("new_value")
+    ipAddress  Inet?              @map("ip_address")
+    createdAt  Timestamptz6       @default(now()) @map("created_at")
+
+    actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+    @@index([entityType, entityId, createdAt], map: "idx_audit_entity")
+    @@index([actorId, createdAt], map: "idx_audit_actor")
+    @@map("audit_logs")
+  }
+
+  model Notification {
+    id        Uuid                      @id @default(sql`gen_random_uuid()`)
+    userId    Uuid                      @map("user_id")
+    type      pg.enum(NotificationType)
+    title     String(storage: varchar, length: 150)
+    body      String?
+    payload   Jsonb                     @default(json`{}`)
+    readAt    Timestamptz6?             @map("read_at")
+    createdAt Timestamptz6              @default(now()) @map("created_at")
+
+    user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+    @@index([userId, createdAt], map: "idx_notif_user")
+    @@index([userId, createdAt], where: sql`(read_at IS NULL)`, map: "idx_notif_unread")
+    @@map("notifications")
+  }
+
+  model GuideArticle {
+    id          Int                    @id @default(autoincrement())
+    slug        String(storage: varchar, length: 80)  @unique
+    category    String(storage: varchar, length: 40)
+    audience    pg.enum(GuideAudience) @default("all")
+    contextKey  String(storage: varchar, length: 60)? @map("context_key")
+    title       String(storage: varchar, length: 150)
+    summary     String(storage: varchar, length: 300)?
+    body        String
+    imageUrl    String?                @map("image_url")
+    sortOrder   Int                    @default(0) @map("sort_order")
+    isPublished Boolean                @default(true) @map("is_published")
+    createdBy   Uuid?                  @map("created_by")
+    updatedBy   Uuid?                  @map("updated_by")
+    createdAt   Timestamptz6           @default(now()) @map("created_at")
+    updatedAt   Timestamptz6           @default(now()) @map("updated_at")
+
+    creator User? @relation("guideCreator", fields: [createdBy], references: [id], onDelete: SetNull)
+    updater User? @relation("guideUpdater", fields: [updatedBy], references: [id], onDelete: SetNull)
+
+    @@index([category, sortOrder], map: "idx_guides_category")
+    @@index([audience, isPublished], map: "idx_guides_audience")
+    @@index([contextKey], map: "idx_guides_context")
+    // GIN trigram: USING gin ((title || ' ' || coalesce(summary,'')) public.gin_trgm_ops) WHERE is_published
+    // Cần chạy contract emit để kiểm tra PSL có nhận opclass trong `expression:` không; nếu không, chuyển sang extras.sql.
+    //@@index(
+    //  expression: sql`(title || ' ' || coalesce(summary, '')) public.gin_trgm_ops`,
+    //  type: "gin",
+    //  where: sql`is_published`,
+    //  map: "idx_guides_search"
+    //)
+    @@map("guide_articles")
+  }
+}
+
+namespace cronks_iot {
+
+  native_enum ReadingQuality {
+    good      = "good"
+    suspect   = "suspect"
+    estimated = "estimated"
+
+    @@map("reading_quality")
+  }
+
+  native_enum IngestErrorType {
+    invalidJson   = "invalid_json"
+    schemaError   = "schema_error"
+    outOfRange    = "out_of_range"
+    duplicate     = "duplicate"
+    unknownDevice = "unknown_device"
+    unmappedPlot  = "unmapped_plot"
+    stale         = "stale"
+    other         = "other"
+
+    @@map("ingest_error_type")
+  }
+
+  native_enum SyncStatus {
+    ok       = "ok"
+    degraded = "degraded"
+    down     = "down"
+
+    @@map("sync_status")
+  }
+
+  model SensorReading {
+    time           Timestamptz6
+    deviceId       Uuid                         @map("device_id")
+    physicalPlotId Uuid?                        @map("physical_plot_id")
+    metric         pg.enum(cronks_core.SensorMetric)
+    value          Float
+    unit           String(storage: varchar, length: 16)
+    quality        pg.enum(ReadingQuality)      @default("good")
+    msgId          String?                      @map("msg_id")
+    receivedAt     Timestamptz6                 @default(now()) @map("received_at")
+
+    @@id([deviceId, metric, time])
+    @@check(
+      expression: sql`value > '-Infinity'::double precision AND value < 'Infinity'::double precision`,
+      name: "chk_sensor_readings_value"
+    )
+    @@index([physicalPlotId, metric, time], map: "idx_readings_plot")
+    @@map("sensor_readings")
+  }
+
+  model SensorLatest {
+    deviceId       Uuid                         @map("device_id")
+    metric         pg.enum(cronks_core.SensorMetric)
+    physicalPlotId Uuid?                        @map("physical_plot_id")
+    value          Float
+    unit           String(storage: varchar, length: 16)
+    measuredAt     Timestamptz6                 @map("measured_at")
+    receivedAt     Timestamptz6                 @default(now()) @map("received_at")
+
+    device       cronks_core.IotDevice     @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+    physicalPlot cronks_core.PhysicalPlot? @relation(fields: [physicalPlotId], references: [id], onDelete: SetNull)
+
+    @@id([deviceId, metric])
+    @@check(
+      expression: sql`value > '-Infinity'::double precision AND value < 'Infinity'::double precision`,
+      name: "chk_sensor_latest_value"
+    )
+    @@index([physicalPlotId], map: "idx_latest_plot")
+    @@map("sensor_latest")
+  }
+
+  // TimescaleDB hypertable (xem extras.sql)
+  model DeviceStatusEvent {
+    time     Timestamptz6                  @default(now())
+    deviceId Uuid                          @map("device_id")
+    status   pg.enum(cronks_core.DeviceStatus)
+    detail   String?
+
+    @@id([deviceId, time])
+    @@map("device_status_events")
+  }
+
+  model IngestionError {
+    id         BigInt                  @id @default(autoincrement())
+    receivedAt Timestamptz6            @default(now()) @map("received_at")
+    source     String(storage: varchar, length: 30) @default("mqtt")
+    topic      String?
+    deviceCode String(storage: varchar, length: 80)? @map("device_code")
+    errorType  pg.enum(IngestErrorType) @map("error_type")
+    detail     String?
+    rawPayload String?                 @map("raw_payload")
+
+    @@index([receivedAt], map: "idx_ingest_err_time")
+    @@index([errorType, receivedAt], map: "idx_ingest_err_type")
+    @@map("ingestion_errors")
+  }
+
+  model IotSyncState {
+    source              String(storage: varchar, length: 30)
+    streamKey           String(storage: varchar, length: 80) @default("default") @map("stream_key")
+    lastCursor          String?             @map("last_cursor")
+    lastMessageAt       Timestamptz6?       @map("last_message_at")
+    lastSyncedAt        Timestamptz6?       @map("last_synced_at")
+    status              pg.enum(SyncStatus) @default("ok")
+    consecutiveFailures Int                 @default(0) @map("consecutive_failures")
+    lastError           String?             @map("last_error")
+    updatedAt           Timestamptz6        @default(now()) @map("updated_at")
+
+    @@id([source, streamKey])
+    @@check(expression: sql`consecutive_failures >= 0`, name: "chk_iot_sync_state_consecutive_failures")
+    @@map("iot_sync_state")
+  }
+}

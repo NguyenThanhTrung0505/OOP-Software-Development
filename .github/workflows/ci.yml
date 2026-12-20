@@ -8,16 +8,16 @@ on:
 
 jobs:
     # Kiểm tra chuẩn OpenAPI Contract
-validate-openapi:
-    name: Validate OpenAPI Contract
-    runs-on: ubuntu-latest
-    steps:
-        - uses: actions/checkout@v4
-        - uses: actions/setup-node@v4
-          with:
-              node-version: "20"
-        - name: Validate contracts/openapi.yaml
-          run: npx --yes @apidevtools/swagger-cli validate contracts/openapi.yaml
+    validate-openapi:
+        name: Validate OpenAPI Contract
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: "20"
+            - name: Validate contracts/openapi.yaml
+              run: npx --yes @apidevtools/swagger-cli validate contracts/openapi.yaml
 
     # Kiểm tra Schema SQL (Postgres 16 + TimescaleDB)
     validate-database:
@@ -31,7 +31,7 @@ validate-openapi:
                     POSTGRES_USER: cronks
                     POSTGRES_PASSWORD: cronks_secret
                 ports:
-                    - 5432:5432
+                    - 5433:5432
                 options: >-
                     --health-cmd pg_isready
                     --health-interval 5s
@@ -44,7 +44,7 @@ validate-openapi:
             - name: Execute db/database.sql
               env:
                   PGPASSWORD: cronks_secret
-              run: psql -h localhost -p 5432 -U cronks -d cronks_schema_check -v ON_ERROR_STOP=1 -f db/database.sql
+              run: psql -h localhost -p 5433 -U cronks -d cronks_schema_check -v ON_ERROR_STOP=1 -f db/database.sql
 
     # CI cho API Gateway (Backend 1)
     api-gateway-ci:
@@ -98,7 +98,7 @@ validate-openapi:
                     POSTGRES_USER: cronks
                     POSTGRES_PASSWORD: cronks_secret
                 ports:
-                    - 5432:5432
+                    - 5433:5432
                 options: >-
                     --health-cmd pg_isready
                     --health-interval 5s
@@ -123,7 +123,7 @@ validate-openapi:
             - name: Init DB, Lint & Test
               env:
                   NODE_ENV: test
-                  DATABASE_URL: postgresql://cronks:cronks_secret@localhost:5432/cronks_test
+                  DATABASE_URL: postgresql://cronks:cronks_secret@localhost:5433/cronks_test
                   REDIS_URL: redis://localhost:6379
                   JWT_ACCESS_SECRET: ci_test_access_secret_32_characters_min
                   JWT_REFRESH_SECRET: ci_test_refresh_secret_32_characters_min
@@ -152,7 +152,7 @@ validate-openapi:
                     POSTGRES_USER: cronks
                     POSTGRES_PASSWORD: cronks_secret
                 ports:
-                    - 5432:5432
+                    - 5433:5432
                 options: >-
                     --health-cmd pg_isready
                     --health-interval 5s
@@ -177,7 +177,7 @@ validate-openapi:
             - name: Init DB, Lint & Test
               env:
                   NODE_ENV: test
-                  DATABASE_URL: postgresql://cronks:cronks_secret@localhost:5432/cronks_iot_test
+                  DATABASE_URL: postgresql://cronks:cronks_secret@localhost:5433/cronks_iot_test
                   REDIS_URL: redis://localhost:6379
               run: |
                   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f ../../db/database.sql
