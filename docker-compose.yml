@@ -8,7 +8,7 @@ services:
             POSTGRES_USER: ${DB_USER:-cronks}
             POSTGRES_PASSWORD: ${DB_PASSWORD:-cronks_secret}
         ports:
-            - "${DB_PORT:-5432}:5432"
+            - "${DB_PORT:-5433}:5432"
         volumes:
             - cronks_pg_data:/var/lib/postgresql/data
             - ./db/database.sql:/docker-entrypoint-initdb.d/01_database.sql:ro

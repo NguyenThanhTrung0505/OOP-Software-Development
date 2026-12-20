@@ -1,0 +1,28 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{vietnam}
+\usepackage[T5]{fontenc}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{hyperref}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+\setcounter{tocdepth}{2}
+
+\title{CRONKS -- Tai lieu thiet ke va phat trien}
+\author{Nhom phat trien}
+\date{\today}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\newpage
+
+\include{chapters/01_requirements}
+\include{chapters/02_architecture}
+\include{chapters/03_database_api}
+\include{chapters/04_implementation}
+\include{chapters/05_testing_deploy}
+
+\end{document}
