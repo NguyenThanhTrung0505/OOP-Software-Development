@@ -1,0 +1,20 @@
+{
+    "name": "iot-service",
+    "version": "0.1.0",
+    "private": true,
+    "type": "module",
+    "engines": {
+        "node": ">=20.12"
+    },
+    "scripts": {
+        "seed:mock": "node mock/seed.js",
+        "mock": "node mock/sensor-mock.js",
+        "test": "node --test test/unit.test.js test/db.test.js",
+        "test:mqtt": "node --test test/mqtt.test.js"
+    },
+    "dependencies": {
+        "mqtt": "^5.18.1",
+        "pg": "^8.23.1",
+        "zod": "^4.6.7"
+    }
+}
