@@ -207,11 +207,10 @@ OpenAPI và implementation cần được đối chiếu trước khi release:
   \texttt{/auth/me} và \texttt{/auth/me} bằng PATCH.
   \item OpenAPI mô tả \texttt{/auth/logout} không cần access token, trong khi
   route implementation gắn \texttt{verifyToken}.
-  \item OpenAPI mô tả envelope lỗi dạng \texttt{error.code/message/details/requestId},
-  còn implementation trả \texttt{status/message/statusCode/data} và error có
-  \texttt{status}, \texttt{message}, \texttt{statusCode}, \texttt{stack}.
-  \item Một số route implementation OTP, OTP reset, đổi mật khẩu và Google chưa
-  có trong phần Auth baseline của OpenAPI hoặc cần bổ sung đầy đủ schema.
+  \item Hợp đồng Google OAuth mô tả redirect \texttt{302}, cookie OAuth/refresh
+  và các mã lỗi redirect; đây không phải phản hồi JSON.
+  \item OpenAPI đồng bộ envelope lỗi công khai với
+  \texttt{status/statusCode/message}; trường \texttt{stack} không được khai báo.
   \item Các route core/IoT trong OpenAPI chưa tương ứng route proxy trong
   \texttt{root.routes.js}; đây là kế hoạch integration, chưa phải luồng hoạt động.
 \end{itemize}
@@ -219,3 +218,47 @@ OpenAPI và implementation cần được đối chiếu trước khi release:
 Mock API được dùng để phát triển Unity/Web song song. Các kiểm thử hợp đồng
 cần kiểm tra cả \texttt{statusCode} thực tế của Gateway, tránh giả định rằng
 Prism và Gateway trả cùng một envelope cho đến khi hợp đồng được sửa thống nhất.
+
+\subsection{Envelope lỗi của Gateway}
+
+Hợp đồng công khai theo implementation trong \texttt{errors.helper.js} và
+\texttt{response.helper.js} mô tả lỗi bằng ba trường:
+\begin{verbatim}
+{ "status": "error",
+  "statusCode": 401,
+  "message": "Chưa xác thực hoặc token không hợp lệ" }
+\end{verbatim}
+
+\begin{center}
+\small
+\begin{tabular}{|p{4.2cm}|p{4.5cm}|p{4.5cm}|}
+\hline
+\textbf{Hạng mục} & \textbf{OpenAPI công khai} & \textbf{Gateway thực tế} \\ \hline
+Envelope &
+\texttt{status,statusCode,message} &
+\texttt{status,statusCode,message}; có thể kèm \texttt{stack} \\ \hline
+Mã lỗi nghiệp vụ &
+Không được khai báo trong hợp đồng &
+Exception có thuộc tính \texttt{errors} nhưng handler hiện không đưa vào body \\ \hline
+Request ID &
+Không nằm trong envelope &
+Nằm trong header \texttt{X-Request-Id} \\ \hline
+Validation Zod &
+\texttt{statusCode: 400} &
+\texttt{400}, thông báo ``Dữ liệu không hợp lệ'' \\ \hline
+JWT hết hạn &
+\texttt{401} tại hợp đồng chung &
+\texttt{403} do error handler gán \texttt{FORBIDDEN} \\ \hline
+JWT sai/chưa đăng nhập &
+\texttt{401} &
+\texttt{401} \\ \hline
+Stack trong production &
+Không có &
+Được trả kèm lỗi; cần chặn ở môi trường production \\ \hline
+\end{tabular}
+\end{center}
+
+\textbf{Postman và client}: Postman dùng \texttt{statusCode} HTTP và trường
+\texttt{statusCode} trong body để kiểm tra. \texttt{stack} chỉ là dữ liệu test
+nội bộ; không phải hợp đồng public và có thể loại bỏ khỏi \texttt{responseError}
+trong môi trường production.

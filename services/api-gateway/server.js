@@ -13,6 +13,7 @@ import rootRouter from "./src/routes/root.routes";
 import { createRateLimit } from "./src/common/middlewares/rateLimit.middleware";
 import morgan from "morgan";
 import cookieParser from "cookie-parser";
+import { setupSwagger } from "./src/common/helpers/swagger.helper";
 
 const app = express();
 
@@ -24,7 +25,6 @@ app.use(cors());
 
 app.use(requestIdMiddleware);
 
-app.use(express.json());
 app.use(cookieParser());
 app.use(express.urlencoded({ extended: true }));
 
@@ -32,6 +32,8 @@ const limiter = createRateLimit({
     windowMs: GLOBAL_TIME,
     max: GLOBAL_RATE_MAX,
 });
+
+setupSwagger(app);
 app.use("/api/v1", limiter, rootRouter);
 app.use(errorHandler);
 

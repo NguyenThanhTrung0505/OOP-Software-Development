@@ -1,10 +1,11 @@
 import { createProxyMiddleware } from "http-proxy-middleware";
 import { PROXY_TIMEOUT_MS } from "../constant/app.constant";
 
-export const createServiceProxy = (target) => {
+export const createServiceProxy = (target, prefix = "") => {
     return createProxyMiddleware({
         target,
         changeOrigin: true,
+        pathRewrite: (path) => `${prefix}${path}`,
         proxyTimeout: PROXY_TIMEOUT_MS,
         timeout: PROXY_TIMEOUT_MS,
 
