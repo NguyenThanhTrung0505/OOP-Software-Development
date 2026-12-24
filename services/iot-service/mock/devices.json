@@ -1,0 +1,5 @@
+[
+  { "plot_code": "PLOT-A1", "plot_name": "Luống A1 (mock)", "device_code": "MOCK-A1-01", "metrics": ["temperature", "humidity", "soil_moisture", "light"] },
+  { "plot_code": "PLOT-A2", "plot_name": "Luống A2 (mock)", "device_code": "MOCK-A2-01", "metrics": ["temperature", "humidity", "soil_moisture", "light"] },
+  { "plot_code": "PLOT-B1", "plot_name": "Luống B1 (mock)", "device_code": "MOCK-B1-01", "metrics": ["temperature", "humidity", "soil_moisture", "light", "ph", "ec"] }
+]
