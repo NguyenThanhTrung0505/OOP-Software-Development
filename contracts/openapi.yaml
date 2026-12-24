@@ -7,7 +7,7 @@ info:
     x-status: draft
 
 servers:
-    - url: http://localhost:8080/api/v1
+    - url: http://localhost:8000/api/v1
       description: Local API Gateway
     - url: http://localhost:4010
       description: Prism Mock Server (Prism mount ở gốc, KHÔNG có /api/v1 -> FE cấu hình base URL theo môi trường)
@@ -35,6 +35,7 @@ paths:
         get:
             tags: [System]
             summary: Kiểm tra trạng thái Gateway
+            x-status: proposed
             security: []
             responses:
                 "200":
@@ -74,11 +75,53 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: "#/components/schemas/AuthTokensEnvelope"
+                                $ref: "#/components/schemas/RegisterEnvelope"
                 "400":
                     $ref: "#/components/responses/BadRequest"
                 "409":
                     $ref: "#/components/responses/Conflict"
+                "429":
+                    $ref: "#/components/responses/TooManyRequests"
+
+    /auth/verify-email:
+        post:
+            tags: [Auth]
+            summary: Xác thực email bằng mã OTP
+            x-status: baseline
+            security: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/VerifyEmailRequest"
+            responses:
+                "200":
+                    description: Xác thực thành công
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "404":
+                    $ref: "#/components/responses/NotFound"
+                "409":
+                    $ref: "#/components/responses/Conflict"
+
+    /auth/resend-otp:
+        post:
+            tags: [Auth]
+            summary: Gửi lại mã OTP xác thực email
+            x-status: baseline
+            security: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/EmailRequest"
+            responses:
+                "200":
+                    description: OTP đã được gửi lại
+                "404":
+                    $ref: "#/components/responses/NotFound"
                 "429":
                     $ref: "#/components/responses/TooManyRequests"
 
@@ -139,9 +182,10 @@ paths:
     /auth/logout:
         post:
             tags: [Auth]
-            summary: Thu hồi refresh token (không cần access token còn hạn)
+            summary: Thu hồi refresh token
             x-status: baseline
-            security: []
+            security:
+                - BearerAuth: []
             requestBody:
                 required: true
                 content:
@@ -154,8 +198,200 @@ paths:
                 "400":
                     $ref: "#/components/responses/BadRequest"
 
+    /auth/logout-all:
+        post:
+            tags: [Auth]
+            summary: Thu hồi toàn bộ refresh token của tài khoản
+            x-status: baseline
+            security:
+                - BearerAuth: []
+            responses:
+                "204":
+                    description: Đã đăng xuất khỏi tất cả thiết bị
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+
+    /auth/admin/register:
+        post:
+            tags: [Auth]
+            summary: Admin tạo tài khoản player, farmer hoặc admin
+            x-status: baseline
+            security:
+                - BearerAuth: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/RegisterAdminRequest"
+            responses:
+                "201":
+                    description: Tạo tài khoản thành công
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+                "409":
+                    $ref: "#/components/responses/Conflict"
+
+    /auth/google:
+        get:
+            tags: [Auth]
+            summary: Bắt đầu đăng nhập Google OAuth 2.0 bằng PKCE
+            x-status: baseline
+            description: |
+                Gateway tạo `state` và PKCE `code_verifier`, lưu tạm cặp giá trị trong
+                cookie HTTP-only `cronks_oauth_state`, sau đó redirect sang trang cấp phép của Google.
+            security: []
+            responses:
+                "302":
+                    description: Redirect sang Google Authorization URL
+                    headers:
+                        Set-Cookie:
+                            description: Cookie HTTP-only chứa state và PKCE verifier
+                            schema:
+                                type: string
+                        Location:
+                            description: URL Google OAuth
+                            schema:
+                                type: string
+                                format: uri
+                "429":
+                    $ref: "#/components/responses/TooManyRequests"
+
+    /auth/google/callback:
+        get:
+            tags: [Auth]
+            summary: Nhận callback sau khi Google xác thực
+            x-status: baseline
+            description: |
+                Gateway kiểm tra callback `state` với cookie OAuth, lấy token Google,
+                tạo hoặc liên kết tài khoản, rồi đặt refresh token trong cookie HTTP-only.
+                Sau khi thành công, Gateway redirect về Web tại
+                `{FRONTEND_URL}/auth/callback?status=success`.
+                Khi thất bại, Gateway redirect về
+                `{FRONTEND_URL}/login?error=<errorCode>`.
+            security: []
+            parameters:
+                - name: code
+                  in: query
+                  required: false
+                  description: Google authorization code
+                  schema:
+                      type: string
+                - name: state
+                  in: query
+                  required: false
+                  description: Giá trị state dùng để chống CSRF
+                  schema:
+                      type: string
+                - name: error
+                  in: query
+                  required: false
+                  description: Mã lỗi do Google trả lại khi người dùng từ chối hoặc OAuth thất bại
+                  schema:
+                      type: string
+            responses:
+                "302":
+                    description: Redirect về frontend sau khi thành công hoặc thất bại
+                    headers:
+                        Set-Cookie:
+                            description: Refresh token cookie chỉ được đặt khi OAuth thành công
+                            schema:
+                                type: string
+                        Location:
+                            description: |
+                                Thành công: `/auth/callback?status=success`.
+                                Thất bại: `/login?error=google_cancelled`,
+                                `invalid_oauth_state`, `account_restricted`,
+                                `account_unavailable` hoặc `google_auth_failed`.
+                            schema:
+                                type: string
+                                format: uri
+                "429":
+                    $ref: "#/components/responses/TooManyRequests"
+
+    /auth/forgot-password:
+        post:
+            tags: [Auth]
+            summary: Gửi OTP đặt lại mật khẩu
+            x-status: baseline
+            security: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/EmailRequest"
+            responses:
+                "200":
+                    description: Yêu cầu đã được xử lý
+                "429":
+                    $ref: "#/components/responses/TooManyRequests"
+
+    /auth/forgot-password/verify-otp:
+        post:
+            tags: [Auth]
+            summary: Xác thực OTP đặt lại mật khẩu
+            x-status: baseline
+            security: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/VerifyEmailRequest"
+            responses:
+                "200":
+                    description: OTP hợp lệ
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+
+    /auth/reset-password:
+        post:
+            tags: [Auth]
+            summary: Đặt lại mật khẩu bằng reset token
+            x-status: baseline
+            security: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/ResetPasswordRequest"
+            responses:
+                "200":
+                    description: Đặt lại mật khẩu thành công
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+
+    /auth/change-password:
+        post:
+            tags: [Auth]
+            summary: Đổi mật khẩu cho tài khoản hiện tại
+            x-status: baseline
+            security:
+                - BearerAuth: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/ChangePasswordRequest"
+            responses:
+                "200":
+                    description: Đổi mật khẩu thành công
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+
     # ===================== PLAYER =====================
-    /me:
+    /auth/me:
         get:
             tags: [Player]
             summary: Hồ sơ người dùng hiện tại
@@ -166,12 +402,12 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: "#/components/schemas/MeEnvelope"
+                                $ref: "#/components/schemas/UserEnvelope"
                 "401":
                     $ref: "#/components/responses/Unauthorized"
         patch:
             tags: [Player]
-            summary: Cập nhật hồ sơ (displayName, avatarKey, fullName, phone)
+            summary: Cập nhật username, họ tên và số điện thoại
             x-status: proposed
             requestBody:
                 required: true
@@ -185,7 +421,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: "#/components/schemas/MeEnvelope"
+                                $ref: "#/components/schemas/UserEnvelope"
                 "400":
                     $ref: "#/components/responses/BadRequest"
                 "401":
@@ -200,36 +436,11 @@ paths:
             description: Backend là nguồn quyết định duy nhất (authoritative). Unity phải dùng state này để reconcile.
             responses:
                 "200":
-                    description: State hiện tại
+                    description: State hiện tại của người chơi
                     content:
                         application/json:
                             schema:
-                                type: object
-                                required: [data]
-                                properties:
-                                    data:
-                                        type: object
-                                        required:
-                                            [
-                                                profile,
-                                                plots,
-                                                inventory,
-                                                serverTime,
-                                            ]
-                                        properties:
-                                            profile:
-                                                $ref: "#/components/schemas/PlayerProfile"
-                                            plots:
-                                                type: array
-                                                items:
-                                                    $ref: "#/components/schemas/VirtualPlot"
-                                            inventory:
-                                                type: array
-                                                items:
-                                                    $ref: "#/components/schemas/InventoryItem"
-                                            serverTime:
-                                                type: string
-                                                format: date-time
+                                $ref: "#/components/schemas/CoreGameStateEnvelope"
                 "401":
                     $ref: "#/components/responses/Unauthorized"
 
@@ -244,13 +455,23 @@ paths:
                     content:
                         application/json:
                             schema:
-                                type: object
-                                required: [data]
-                                properties:
-                                    data:
-                                        type: array
-                                        items:
-                                            $ref: "#/components/schemas/VirtualPlot"
+                                $ref: "#/components/schemas/CorePlotListEnvelope"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+
+    /game/plots/{plotId}:
+        get:
+            tags: [Game]
+            summary: Lấy thông tin một ô đất ảo
+            parameters:
+                - $ref: "#/components/parameters/PlotId"
+            responses:
+                "200":
+                    description: Chi tiết ô đất, gồm thông tin cây trồng và các giai đoạn nếu có
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/CorePlotDetailEnvelope"
                 "401":
                     $ref: "#/components/responses/Unauthorized"
 
@@ -265,13 +486,35 @@ paths:
                     content:
                         application/json:
                             schema:
-                                type: object
-                                required: [data]
-                                properties:
-                                    data:
-                                        type: array
-                                        items:
-                                            $ref: "#/components/schemas/InventoryItem"
+                                $ref: "#/components/schemas/CoreInventoryListEnvelope"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+
+    /game/inventory/history:
+        get:
+            tags: [Game]
+            summary: Lịch sử biến động vật phẩm của người chơi
+            parameters:
+                - name: page
+                  in: query
+                  description: Số trang, mặc định là 1
+                  schema:
+                      type: integer
+                      default: 1
+                - name: pageSize
+                  in: query
+                  description: Số bản ghi mỗi trang, mặc định là 10; tối đa 500
+                  schema:
+                      type: integer
+                      default: 10
+                      maximum: 500
+            responses:
+                "200":
+                    description: Các bản ghi lịch sử vật phẩm mới nhất trước
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/CoreInventoryHistoryEnvelope"
                 "401":
                     $ref: "#/components/responses/Unauthorized"
 
@@ -326,61 +569,55 @@ paths:
                     $ref: "#/components/responses/Conflict"
 
     # ===================== GAME (WRITE) =====================
-    /game/actions:
+    /game/actions/plant-crop:
         post:
             tags: [Game]
-            summary: Thực hiện hành động canh tác (plant, water, harvest, clear)
-            x-status: baseline
-            description: |
-                Client chỉ gửi ý định (intent). Backend quyết định yield, coin, kết quả.
-                Retry cùng `Idempotency-Key` trả HTTP 200 với kết quả cũ, không lặp tác động.
-                `fertilize` nằm ngoài MVP nên không có trong enum.
-            parameters:
-                - $ref: "#/components/parameters/IdempotencyKey"
+            summary: Gieo hạt giống vào ô đất trống
+            description: Gửi lại cùng idempotencyKey sẽ trả lại kết quả đã lưu thay vì lặp thao tác.
             requestBody:
                 required: true
                 content:
                     application/json:
                         schema:
-                            oneOf:
-                                - $ref: "#/components/schemas/PlantActionRequest"
-                                - $ref: "#/components/schemas/SimpleActionRequest"
-                            discriminator:
-                                propertyName: action
-                                mapping:
-                                    plant: "#/components/schemas/PlantActionRequest"
-                                    water: "#/components/schemas/SimpleActionRequest"
-                                    harvest: "#/components/schemas/SimpleActionRequest"
-                                    clear: "#/components/schemas/SimpleActionRequest"
-                        examples:
-                            plant:
-                                value:
-                                    action: plant
-                                    virtualPlotId: 3f1c2a52-8b7e-4f0e-9a43-1d2c5b6e7f80
-                                    cropId: 1
-                            water:
-                                value:
-                                    action: water
-                                    virtualPlotId: 3f1c2a52-8b7e-4f0e-9a43-1d2c5b6e7f80
+                            $ref: "#/components/schemas/PlantCropRequest"
             responses:
                 "200":
-                    description: Thành công (hoặc replay kết quả cũ)
+                    description: Đã gieo hạt hoặc trả lại kết quả của lần gọi trước
                     content:
                         application/json:
                             schema:
-                                $ref: "#/components/schemas/ActionResultEnvelope"
+                                $ref: "#/components/schemas/CoreActionEnvelope"
                 "400":
                     $ref: "#/components/responses/BadRequest"
                 "401":
                     $ref: "#/components/responses/Unauthorized"
                 "403":
                     $ref: "#/components/responses/Forbidden"
-                "404":
-                    $ref: "#/components/responses/NotFound"
-                "409":
-                    $ref: "#/components/responses/Conflict"
-                "422":
-                    $ref: "#/components/responses/BusinessRule"
+
+    /game/actions/harvest-crop:
+        post:
+            tags: [Game]
+            summary: Thu hoạch cây trồng đã chín
+            description: Gửi lại cùng idempotencyKey sẽ trả lại kết quả đã lưu thay vì lặp thao tác.
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/HarvestCropRequest"
+            responses:
+                "200":
+                    description: Đã thu hoạch hoặc trả lại kết quả của lần gọi trước
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/CoreActionEnvelope"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
 
     # ===================== CATALOG =====================
     /catalog/crops:
@@ -720,142 +957,92 @@ components:
 
     responses:
         BadRequest:
-            description: Dữ liệu sai định dạng (VALIDATION_ERROR)
+            description: Dữ liệu sai định dạng
             content:
                 application/json:
                     schema:
                         $ref: "#/components/schemas/ErrorResponse"
                     example:
-                        error:
-                            code: VALIDATION_ERROR
-                            message: Dữ liệu đầu vào không hợp lệ
-                            details:
-                                - field: password
-                                  issue: Tối thiểu 8 ký tự
-                            requestId: 7d2f1c0e-3b9a-4c71-8f5e-0a1b2c3d4e5f
+                        status: error
+                        statusCode: 400
+                        message: Dữ liệu không hợp lệ
         Unauthorized:
-            description: Token sai/hết hạn hoặc sai thông tin đăng nhập (AUTH_INVALID)
+            description: Token sai hoặc chưa đăng nhập
             content:
                 application/json:
                     schema:
                         $ref: "#/components/schemas/ErrorResponse"
                     example:
-                        error:
-                            code: AUTH_INVALID
-                            message: Token không hợp lệ hoặc đã hết hạn
-                            requestId: 7d2f1c0e-3b9a-4c71-8f5e-0a1b2c3d4e5f
+                        status: error
+                        statusCode: 401
+                        message: Chưa xác thực hoặc token không hợp lệ
         Forbidden:
-            description: Không đủ quyền hoặc tài khoản bị khóa (FORBIDDEN, ACCOUNT_LOCKED)
+            description: Không đủ quyền hoặc tài khoản bị khóa
             content:
                 application/json:
                     schema:
                         $ref: "#/components/schemas/ErrorResponse"
                     example:
-                        error:
-                            code: FORBIDDEN
-                            message: Không đủ quyền thực hiện
-                            requestId: 7d2f1c0e-3b9a-4c71-8f5e-0a1b2c3d4e5f
+                        status: error
+                        statusCode: 403
+                        message: Bạn không có quyền thực hiện thao tác này
         NotFound:
-            description: Không tìm thấy tài nguyên (NOT_FOUND)
+            description: Không tìm thấy tài nguyên
             content:
                 application/json:
                     schema:
                         $ref: "#/components/schemas/ErrorResponse"
                     example:
-                        error:
-                            code: NOT_FOUND
-                            message: Không tìm thấy tài nguyên
-                            requestId: 7d2f1c0e-3b9a-4c71-8f5e-0a1b2c3d4e5f
+                        status: error
+                        statusCode: 404
+                        message: Không tìm thấy tài nguyên
         Conflict:
-            description: Xung đột (CONFLICT_VERSION, IDEMPOTENCY_KEY_MISMATCH, EMAIL_OR_USERNAME_TAKEN)
+            description: Dữ liệu trùng lặp hoặc xung đột trạng thái
             content:
                 application/json:
                     schema:
                         $ref: "#/components/schemas/ErrorResponse"
                     example:
-                        error:
-                            code: CONFLICT_VERSION
-                            message: Phiên bản dữ liệu đã thay đổi, vui lòng tải lại
-                            requestId: 7d2f1c0e-3b9a-4c71-8f5e-0a1b2c3d4e5f
+                        status: error
+                        statusCode: 409
+                        message: Dữ liệu bị trùng lặp hoặc xung đột trạng thái
         BusinessRule:
-            description: Vi phạm luật nghiệp vụ (NOT_ENOUGH_COIN, NOT_ENOUGH_ITEM, PLOT_NOT_READY, LEVEL_TOO_LOW, OUT_OF_STOCK, LIMIT_EXCEEDED, LISTING_UNAVAILABLE, INVALID_TRANSITION)
+            description: Yêu cầu không thỏa điều kiện nghiệp vụ
             content:
                 application/json:
                     schema:
                         $ref: "#/components/schemas/ErrorResponse"
                     example:
-                        error:
-                            code: PLOT_NOT_READY
-                            message: Ô đất chưa ở trạng thái phù hợp với hành động
-                            requestId: 7d2f1c0e-3b9a-4c71-8f5e-0a1b2c3d4e5f
+                        status: error
+                        statusCode: 422
+                        message: Không thỏa điều kiện nghiệp vụ
         TooManyRequests:
-            description: Vượt rate limit (RATE_LIMITED)
+            description: Vượt giới hạn số yêu cầu
             content:
                 application/json:
                     schema:
                         $ref: "#/components/schemas/ErrorResponse"
                     example:
-                        error:
-                            code: RATE_LIMITED
-                            message: Quá nhiều yêu cầu, vui lòng thử lại sau
-                            requestId: 7d2f1c0e-3b9a-4c71-8f5e-0a1b2c3d4e5f
+                        status: error
+                        statusCode: 429
+                        message: Quá nhiều yêu cầu, vui lòng thử lại sau
 
     schemas:
         # ---------- Common ----------
-        ErrorCode:
-            type: string
-            description: |
-                12 mã đầu là baseline S5 §6. Các mã còn lại (đánh dấu proposed) chưa có trong S5 và cần nhóm duyệt.
-                UI map tiếng Việt theo `code`, không parse `message`.
-            enum:
-                - AUTH_INVALID
-                - FORBIDDEN
-                - VALIDATION_ERROR
-                - NOT_ENOUGH_COIN
-                - NOT_ENOUGH_ITEM
-                - PLOT_NOT_READY
-                - LEVEL_TOO_LOW
-                - OUT_OF_STOCK
-                - LIMIT_EXCEEDED
-                - CONFLICT_VERSION
-                - LISTING_UNAVAILABLE
-                - INVALID_TRANSITION
-                - NOT_FOUND
-                - EMAIL_OR_USERNAME_TAKEN
-                - ACCOUNT_LOCKED
-                - IDEMPOTENCY_KEY_MISMATCH
-                - RATE_LIMITED
-                - INTERNAL_ERROR
-            example: VALIDATION_ERROR
-
         ErrorResponse:
             type: object
-            required: [error]
+            required: [status, statusCode, message]
+            description: Envelope lỗi công khai của API Gateway
             properties:
-                error:
-                    type: object
-                    required: [code, message, requestId]
-                    properties:
-                        code:
-                            $ref: "#/components/schemas/ErrorCode"
-                        message:
-                            type: string
-                            example: Dữ liệu đầu vào không hợp lệ
-                        details:
-                            type: array
-                            items:
-                                type: object
-                                properties:
-                                    field:
-                                        type: string
-                                        example: password
-                                    issue:
-                                        type: string
-                                        example: Tối thiểu 8 ký tự
-                        requestId:
-                            type: string
-                            description: Dùng để truy vết log xuyên gateway và service
-                            example: 7d2f1c0e-3b9a-4c71-8f5e-0a1b2c3d4e5f
+                status:
+                    type: string
+                    enum: [error]
+                statusCode:
+                    type: integer
+                    example: 400
+                message:
+                    type: string
+                    example: Dữ liệu không hợp lệ
 
         PageMeta:
             type: object
@@ -882,36 +1069,143 @@ components:
         # ---------- Auth ----------
         RegisterRequest:
             type: object
-            required: [username, email, password, displayName]
+            required: [username, email, password]
             properties:
                 username:
                     type: string
                     minLength: 3
                     maxLength: 32
-                    pattern: "^[a-zA-Z0-9_]+$"
+                    pattern: "^[a-z0-9_]+$"
                 email:
                     type: string
                     format: email
+                    maxLength: 254
                 password:
                     type: string
                     minLength: 8
-                    maxLength: 72
-                    description: bcrypt chỉ dùng 72 byte đầu nên giới hạn 72
-                displayName:
+                    maxLength: 64
+                    description: Tối thiểu 1 chữ hoa, 1 chữ thường, 1 số và 1 ký tự đặc biệt
+                fullName:
                     type: string
                     minLength: 1
                     maxLength: 50
+                    nullable: true
+                phone:
+                    type: string
+                    pattern: "^(0|\\+84)[0-9]{9}$"
+                    nullable: true
+
+        RegisterEnvelope:
+            type: object
+            required: [status, statusCode, message, data]
+            properties:
+                status:
+                    type: string
+                    example: success
+                statusCode:
+                    type: integer
+                    example: 201
+                message:
+                    type: string
+                data:
+                    $ref: "#/components/schemas/UserSummary"
+
+        RegisterAdminRequest:
+            type: object
+            required: [username, email, password]
+            properties:
+                username:
+                    type: string
+                    minLength: 3
+                    maxLength: 32
+                    pattern: "^[a-z0-9_]+$"
+                email:
+                    type: string
+                    format: email
+                    maxLength: 254
+                password:
+                    type: string
+                    minLength: 8
+                    maxLength: 64
+                fullName:
+                    type: string
+                    minLength: 1
+                    maxLength: 50
+                    nullable: true
+                phone:
+                    type: string
+                    pattern: "^(0|\\+84)[0-9]{9}$"
+                    nullable: true
+                role:
+                    type: string
+                    enum: [player, farmer, admin]
+                    default: player
 
         LoginRequest:
             type: object
-            required: [login, password]
+            required: [identifier, password]
             properties:
-                login:
+                identifier:
                     type: string
                     description: Username hoặc email
+                    minLength: 3
+                    maxLength: 254
                 password:
                     type: string
-                    maxLength: 72
+                    minLength: 1
+                    maxLength: 64
+
+        VerifyEmailRequest:
+            type: object
+            required: [email, otp]
+            properties:
+                email:
+                    type: string
+                    format: email
+                    maxLength: 254
+                otp:
+                    type: string
+                    pattern: "^[0-9]{6}$"
+
+        EmailRequest:
+            type: object
+            required: [email]
+            properties:
+                email:
+                    type: string
+                    format: email
+                    maxLength: 254
+
+        ResetPasswordRequest:
+            type: object
+            required: [resetToken, newPassword]
+            properties:
+                resetToken:
+                    type: string
+                    minLength: 1
+                    maxLength: 512
+                newPassword:
+                    type: string
+                    minLength: 8
+                    maxLength: 64
+                confirmPassword:
+                    type: string
+                    maxLength: 64
+
+        ChangePasswordRequest:
+            type: object
+            required: [currentPassword, newPassword]
+            properties:
+                currentPassword:
+                    type: string
+                    minLength: 1
+                newPassword:
+                    type: string
+                    minLength: 8
+                    maxLength: 64
+                confirmPassword:
+                    type: string
+                    maxLength: 64
 
         RefreshRequest:
             type: object
@@ -938,13 +1232,38 @@ components:
                     enum: [player, farmer, admin]
                 status:
                     type: string
-                    description: v1 chưa có OTP nên chưa có `pending`
-                    enum: [active, locked]
+                    enum: [pending, active, locked]
+                emailVerifiedAt:
+                    type: string
+                    format: date-time
+                    nullable: true
+                fullName:
+                    type: string
+                    nullable: true
+                phone:
+                    type: string
+                    nullable: true
+                lastLoginAt:
+                    type: string
+                    format: date-time
+                    nullable: true
+                createdAt:
+                    type: string
+                    format: date-time
 
         AuthTokensEnvelope:
             type: object
-            required: [data]
+            required: [status, statusCode, data]
             properties:
+                status:
+                    type: string
+                    example: success
+                statusCode:
+                    type: integer
+                    example: 200
+                message:
+                    type: string
+                    nullable: true
                 data:
                     type: object
                     required: [accessToken, refreshToken, expiresIn, user]
@@ -964,18 +1283,20 @@ components:
             type: object
             minProperties: 1
             properties:
-                displayName:
-                    type: string
-                    maxLength: 50
-                avatarKey:
-                    type: string
-                    maxLength: 60
                 fullName:
                     type: string
+                    minLength: 2
                     maxLength: 100
+                    nullable: true
                 phone:
                     type: string
-                    maxLength: 20
+                    pattern: "^(0|\\+84)[0-9]{9}$"
+                    nullable: true
+                username:
+                    type: string
+                    minLength: 2
+                    maxLength: 50
+                    nullable: true
 
         MeEnvelope:
             type: object
@@ -988,6 +1309,361 @@ components:
                             $ref: "#/components/schemas/UserSummary"
                         profile:
                             $ref: "#/components/schemas/PlayerProfile"
+
+        UserEnvelope:
+            type: object
+            required: [status, statusCode, data]
+            properties:
+                status:
+                    type: string
+                    example: success
+                statusCode:
+                    type: integer
+                    example: 200
+                message:
+                    type: string
+                    nullable: true
+                data:
+                    $ref: "#/components/schemas/UserSummary"
+
+        # ---------- Core Market Service ----------
+        CoreGameStateEnvelope:
+            type: object
+            required: [status, statusCode, message, data]
+            properties:
+                status:
+                    type: string
+                    enum: [success]
+                statusCode:
+                    type: integer
+                    example: 200
+                message:
+                    type: string
+                data:
+                    type: object
+                    required: [profile, plots, inventory]
+                    properties:
+                        profile:
+                            $ref: "#/components/schemas/CorePlayerProfile"
+                        plots:
+                            type: array
+                            items:
+                                $ref: "#/components/schemas/CoreVirtualPlot"
+                        inventory:
+                            type: array
+                            items:
+                                $ref: "#/components/schemas/CoreInventoryItem"
+
+        CorePlotListEnvelope:
+            type: object
+            required: [status, statusCode, message, data]
+            properties:
+                status:
+                    type: string
+                    enum: [success]
+                statusCode:
+                    type: integer
+                message:
+                    type: string
+                data:
+                    type: array
+                    items:
+                        $ref: "#/components/schemas/CoreVirtualPlot"
+
+        CorePlotDetailEnvelope:
+            type: object
+            required: [status, statusCode, message, data]
+            properties:
+                status:
+                    type: string
+                    enum: [success]
+                statusCode:
+                    type: integer
+                message:
+                    type: string
+                data:
+                    allOf:
+                        - $ref: "#/components/schemas/CoreVirtualPlot"
+                    nullable: true
+
+        CoreInventoryListEnvelope:
+            type: object
+            required: [status, statusCode, message, data]
+            properties:
+                status:
+                    type: string
+                    enum: [success]
+                statusCode:
+                    type: integer
+                message:
+                    type: string
+                data:
+                    type: array
+                    items:
+                        $ref: "#/components/schemas/CoreInventoryItem"
+
+        CoreInventoryHistoryEnvelope:
+            type: object
+            required: [status, statusCode, message, data]
+            properties:
+                status:
+                    type: string
+                    enum: [success]
+                statusCode:
+                    type: integer
+                message:
+                    type: string
+                data:
+                    type: array
+                    items:
+                        $ref: "#/components/schemas/CoreInventoryLedgerEntry"
+
+        CoreActionEnvelope:
+            type: object
+            required: [status, statusCode, message, data]
+            properties:
+                status:
+                    type: string
+                    enum: [success]
+                statusCode:
+                    type: integer
+                    example: 200
+                message:
+                    type: string
+                data:
+                    type: object
+                    description: Kết quả của hành động; cấu trúc khác nhau giữa gieo hạt và thu hoạch.
+                    additionalProperties: true
+
+        PlantCropRequest:
+            type: object
+            additionalProperties: false
+            required: [plotId, cropId, idempotencyKey]
+            properties:
+                plotId:
+                    type: string
+                    format: uuid
+                cropId:
+                    type: integer
+                    minimum: 1
+                idempotencyKey:
+                    type: string
+                    minLength: 1
+                    maxLength: 128
+
+        HarvestCropRequest:
+            type: object
+            additionalProperties: false
+            required: [plotId, idempotencyKey]
+            properties:
+                plotId:
+                    type: string
+                    format: uuid
+                idempotencyKey:
+                    type: string
+                    minLength: 1
+                    maxLength: 128
+
+        CorePlayerProfile:
+            type: object
+            required: [userId, displayName, level, xp, coins, totalPlaytimeSec, tutorialDone]
+            properties:
+                userId:
+                    type: string
+                    format: uuid
+                displayName:
+                    type: string
+                avatarKey:
+                    type: string
+                    nullable: true
+                level:
+                    type: integer
+                    minimum: 1
+                xp:
+                    type: string
+                    description: BigInt được serialize thành chuỗi JSON.
+                coins:
+                    type: string
+                    description: BigInt được serialize thành chuỗi JSON.
+                totalPlaytimeSec:
+                    type: string
+                    description: BigInt được serialize thành chuỗi JSON.
+                tutorialDone:
+                    type: boolean
+
+        CoreVirtualPlot:
+            type: object
+            required: [id, userId, slotIndex, status, waterLevel, health]
+            properties:
+                id:
+                    type: string
+                    format: uuid
+                userId:
+                    type: string
+                    format: uuid
+                slotIndex:
+                    type: integer
+                physicalPlotId:
+                    type: string
+                    format: uuid
+                    nullable: true
+                cropId:
+                    type: integer
+                    nullable: true
+                status:
+                    type: string
+                    enum: [empty, growing, harvestable, withered]
+                plantedAt:
+                    type: string
+                    format: date-time
+                    nullable: true
+                stageNo:
+                    type: integer
+                    nullable: true
+                waterLevel:
+                    type: number
+                health:
+                    type: number
+                delayMinutes:
+                    type: integer
+                lastWateredAt:
+                    type: string
+                    format: date-time
+                    nullable: true
+                harvestReadyAt:
+                    type: string
+                    format: date-time
+                    nullable: true
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
+                crop:
+                    allOf:
+                        - $ref: "#/components/schemas/CoreCropDetails"
+                    nullable: true
+
+        CoreCropDetails:
+            type: object
+            properties:
+                id:
+                    type: integer
+                code:
+                    type: string
+                name:
+                    type: string
+                description:
+                    type: string
+                    nullable: true
+                iconUrl:
+                    type: string
+                    nullable: true
+                seedPrice:
+                    type: integer
+                baseSellPrice:
+                    type: integer
+                growthMinutes:
+                    type: integer
+                waterIntervalMin:
+                    type: integer
+                yieldMin:
+                    type: integer
+                yieldMax:
+                    type: integer
+                growthStages:
+                    type: array
+                    items:
+                        $ref: "#/components/schemas/CoreCropGrowthStage"
+
+        CoreCropGrowthStage:
+            type: object
+            properties:
+                stageNo:
+                    type: integer
+                name:
+                    type: string
+                startPct:
+                    type: number
+                prefabKey:
+                    type: string
+                    nullable: true
+                imageUrl:
+                    type: string
+                    nullable: true
+
+        CoreInventoryItem:
+            type: object
+            required: [userId, kind, cropId, quantity, crop]
+            properties:
+                userId:
+                    type: string
+                    format: uuid
+                kind:
+                    type: string
+                    enum: [seed, produce]
+                cropId:
+                    type: integer
+                quantity:
+                    type: integer
+                updatedAt:
+                    type: string
+                    format: date-time
+                crop:
+                    $ref: "#/components/schemas/CoreInventoryCrop"
+
+        CoreInventoryCrop:
+            type: object
+            properties:
+                id:
+                    type: integer
+                code:
+                    type: string
+                name:
+                    type: string
+                iconUrl:
+                    type: string
+                    nullable: true
+                seedPrice:
+                    type: integer
+                baseSellPrice:
+                    type: integer
+
+        CoreInventoryLedgerEntry:
+            type: object
+            required: [id, userId, kind, cropId, delta, quantityAfter, reason, idempotencyKey, createdAt, crop]
+            properties:
+                id:
+                    type: string
+                    description: BigInt được serialize thành chuỗi JSON.
+                userId:
+                    type: string
+                    format: uuid
+                kind:
+                    type: string
+                    enum: [seed, produce]
+                cropId:
+                    type: integer
+                delta:
+                    type: integer
+                quantityAfter:
+                    type: integer
+                reason:
+                    type: string
+                refType:
+                    type: string
+                    nullable: true
+                refId:
+                    type: string
+                    nullable: true
+                idempotencyKey:
+                    type: string
+                createdAt:
+                    type: string
+                    format: date-time
+                crop:
+                    $ref: "#/components/schemas/CoreInventoryCrop"
 
         # ---------- Game ----------
         PlayerProfile:
