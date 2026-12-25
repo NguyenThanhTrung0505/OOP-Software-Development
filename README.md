@@ -17,7 +17,6 @@ API Gateway và các dịch vụ nghiệp vụ.
 - [Xác thực và phân quyền](#xác-thực-và-phân-quyền)
 - [Chạy tài liệu LaTeX](#chạy-tài-liệu-latex)
 - [Kiểm tra dự án](#kiểm-tra-dự-án)
-- [Trạng thái triển khai](#trạng-thái-triển-khai)
 
 ## Kiến trúc
 
