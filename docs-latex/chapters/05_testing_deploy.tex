@@ -1,0 +1,67 @@
+
+
+% BEGIN OSD-11 UNITY TESTING
+
+\section{Kiểm thử nền tảng nông trại Unity (OSD-11)}
+
+\subsection{Phương pháp kiểm thử}
+
+Kiểm thử thủ công được thực hiện trên project phát triển
+và một project độc lập được xuất từ Git Index.
+
+Project kiểm thử độc lập không sử dụng lại các thư mục
+Library, Temp hoặc Logs của project phát triển.
+
+Mục tiêu là xác minh khả năng tái tạo FarmScene từ
+các tài nguyên dự kiến đưa vào hệ thống quản lý phiên bản.
+
+\subsection{Kết quả kiểm thử}
+
+\begin{center}
+\small
+\begin{tabular}{|p{1cm}|p{9cm}|p{2cm}|}
+\hline
+\textbf{STT} & \textbf{Nội dung kiểm thử}
+& \textbf{Kết quả} \\ \hline
+1 & Mở project kiểm thử độc lập & PASS \\ \hline
+2 & Import tài nguyên và package Unity & PASS \\ \hline
+3 & Mở FarmScene & PASS \\ \hline
+4 & Hiển thị địa hình cỏ và đường đất & PASS \\ \hline
+5 & Hiển thị đủ 24 ô đất canh tác & PASS \\ \hline
+6 & Hiển thị đủ 8 cây cà rốt mẫu & PASS \\ \hline
+7 & Không phát hiện sprite bị mất hoặc lỗi hiển thị
+& PASS \\ \hline
+8 & Khởi chạy Play Mode & PASS \\ \hline
+9 & Console không có Error hoặc Warning
+tại thời điểm kiểm tra & PASS \\ \hline
+\end{tabular}
+\end{center}
+
+\subsection{Kiểm tra tài nguyên}
+
+Hai phiên bản GeneratedTerrain không có tham chiếu
+bên ngoài được phát hiện và chuyển ra khỏi project.
+
+Sau khi dọn dẹp, FarmScene được mở lại và kiểm thử
+để xác minh khả năng hiển thị của các tài nguyên còn lại.
+
+\subsection{Vấn đề môi trường kiểm thử}
+
+Lần mở project kiểm thử đầu tiên phát sinh lỗi
+DirectoryNotFoundException trong quá trình import
+package Unity.
+
+Vấn đề được khắc phục khi xuất project sang đường dẫn
+ngắn hơn trên Windows. Nguyên nhân chính xác chưa được
+xác minh độc lập.
+
+\subsection{Kết luận}
+
+FarmScene có thể được tái tạo và khởi chạy từ bản xuất
+Git Index mà không phụ thuộc vào cache Unity cũ.
+
+Kết quả này xác nhận phạm vi kiểm thử nền tảng scene,
+không bao gồm kiểm thử nghiệp vụ gameplay,
+tích hợp Backend, IoT hoặc bản build Android.
+
+% END OSD-11 UNITY TESTING

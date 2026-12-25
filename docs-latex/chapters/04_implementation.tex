@@ -87,3 +87,66 @@ RBAC & \texttt{player/farmer/admin}, middleware role & Hoàn tất mức route \
 Các hạng mục còn theo dõi: route hồ sơ đã được đồng bộ sang \texttt{/auth/me};
 kiểm tra callback Google có trả access token an toàn cho client; và chốt schema chi tiết
 cho Marketplace, Redemption và AI trước khi release 1.0.0.
+
+% BEGIN OSD-11 UNITY IMPLEMENTATION
+
+\section{Triển khai nền tảng nông trại Unity (OSD-11)}
+
+\subsection{Môi trường phát triển}
+
+Game client được phát triển bằng Unity 6.3 LTS
+(phiên bản 6000.3.31f1), sử dụng C\#,
+Universal Render Pipeline 2D và hệ thống Tilemap.
+
+\subsection{Cấu trúc FarmScene}
+
+FarmScene là scene nền tảng phục vụ quá trình phát triển
+các chức năng trồng trọt trong những giai đoạn tiếp theo.
+
+Các thành phần chính gồm:
+
+\begin{itemize}
+    \item Main Camera: hiển thị khu vực nông trại.
+    \item Global Light 2D: cung cấp ánh sáng cho scene.
+    \item Environment: quản lý địa hình và đường đi.
+    \item Farm: quản lý các ô đất và cây trồng mẫu.
+\end{itemize}
+
+Địa hình cỏ và đường đất được xây dựng bằng Tilemap,
+cho phép tái sử dụng tài nguyên và mở rộng bản đồ.
+
+\subsection{FarmPlot và CropSample Prefab}
+
+FarmPlot là prefab tái sử dụng để biểu diễn ô đất canh tác.
+FarmScene hiện bố trí 24 ô đất theo ma trận
+6 cột và 4 hàng.
+
+CropSample là prefab biểu diễn cây trồng mẫu.
+Tám instance cây cà rốt được bố trí trên các ô đất
+để kiểm tra khả năng hiển thị và tái sử dụng prefab.
+
+\subsection{Công cụ hỗ trợ Unity Editor}
+
+\begin{itemize}
+    \item \texttt{CronksTerrainBaker.cs}:
+    hỗ trợ tạo tài nguyên địa hình.
+    \item \texttt{CronksFarmPlotLayout.cs}:
+    hỗ trợ bố trí các ô đất canh tác.
+\end{itemize}
+
+Các công cụ này phục vụ quá trình phát triển
+trong Unity Editor, không phải chức năng nghiệp vụ
+dành cho người chơi.
+
+\subsection{Giới hạn phạm vi triển khai}
+
+OSD-11 cung cấp nền tảng hình ảnh và cấu trúc scene.
+
+Các chức năng gieo trồng, tưới nước, thu hoạch,
+sinh trưởng, animation, kết nối Backend và IoT
+chưa được triển khai trong hạng mục này.
+
+Số lượng ô đất và cây trồng mẫu phục vụ kiểm thử scene,
+không được xem là quy tắc gameplay chính thức.
+
+% END OSD-11 UNITY IMPLEMENTATION
