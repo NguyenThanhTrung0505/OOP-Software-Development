@@ -1,0 +1,155 @@
+.sensor-actions,
+.garden-picker,
+.device {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.garden-picker {
+  max-width: 100%;
+  justify-content: flex-end;
+  gap: 16px;
+  flex-wrap: nowrap;
+}
+.device {
+  gap: 6px;
+  font-size: 13px;
+  color: #926115;
+}
+.device.online {
+  color: #00723e;
+}
+.device svg {
+  width: 16px;
+}
+.choose-garden span {
+  flex: 1;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.choose-garden {
+  width: clamp(230px, 21vw, 310px);
+  max-width: 100%;
+  box-shadow: none;
+  border-color: transparent;
+}
+.garden-list {
+  display: grid;
+  gap: 8px;
+  max-height: 48dvh;
+  overflow: auto;
+  padding: 4px;
+}
+.garden-list button,
+.format-options label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid #dce9df;
+  padding: 16px;
+  text-align: left;
+  border-radius: 14px;
+  cursor: pointer;
+}
+.garden-list button > span:nth-child(2),
+.format-options label > span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.garden-list .icon-box {
+  background: #ebf8ed;
+  color: #00793e;
+}
+.garden-list button[aria-pressed='true'],
+.format-options label:has(:checked) {
+  background: #effaf0;
+  border-color: #008551;
+}
+.garden-list button:hover,
+.format-options label:hover {
+  background: #f4faf6;
+}
+.format-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.format-options input[type='radio'] {
+  appearance: auto;
+  display: inline-block;
+  accent-color: #00793e;
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.format-options label > svg {
+  color: #00793e;
+  width: 25px;
+  height: 25px;
+}
+.sensors .metrics button {
+  gap: 12px;
+  text-align: left;
+}
+.sensors .metrics .measured {
+  font-size: 12px;
+  font-weight: 400;
+}
+.sensors .metrics .spark {
+  min-width: 0;
+}
+.sensors .chart-panel .notice {
+  margin: 4vh auto;
+}
+.sensors .graph .grid-line span {
+  white-space: nowrap;
+}
+@media (max-width: 700px) {
+  .garden-picker {
+    width: 100%;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .garden-picker .choose-garden {
+    width: 100%;
+  }
+  .sensor-actions {
+    gap: 8px;
+  }
+  .sensors .metrics .measured {
+    font-size: 10px;
+  }
+  .format-options {
+    grid-template-columns: 1fr;
+  }
+  .garden-list button {
+    padding: 12px;
+    display: grid;
+    grid-template-columns: 36px 1fr;
+    gap: 4px 12px;
+  }
+  .garden-list button > span:first-child {
+    grid-row: span 2;
+    width: 35px;
+    height: 35px;
+  }
+  .sensors .summary {
+    font-size: 10px;
+  }
+  .sensors .metrics button {
+    gap: 9px;
+  }
+  .sensors .graph,
+  .sensors .large .graph {
+    margin-left: 43px;
+  }
+}
+@media (min-width: 961px) {
+  .sensors .metrics:has(> button:nth-child(6)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
