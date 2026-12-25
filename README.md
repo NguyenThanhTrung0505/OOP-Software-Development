@@ -119,17 +119,17 @@ Cổng mặc định được lấy từ `PORT` trong `.env`. Nếu `.env` đặ
 http://localhost:3000/api/v1
 ```
 
-Hợp đồng OpenAPI hiện khai báo server local là `http://localhost:8000/api/v1`.
+Hợp đồng OpenAPI hiện khai báo server local là `http://localhost:3000/api/v1`.
 Khi chạy thực tế, cần đặt `PORT` và server URL trùng nhau.
 
-Ví dụ chạy bằng cổng 8000:
+Ví dụ chạy bằng cổng 3000:
 
 ```dotenv
-PORT=8000
+PORT=3000
 ```
 
 ```text
-http://localhost:8000/api/v1
+http://localhost:3000/api/v1
 ```
 
 Chạy một lần bằng Node thay vì nodemon:
