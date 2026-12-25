@@ -1,5 +1,6 @@
 import { afterEach, describe, it, expect, vi } from 'vitest'
 import { Gateway } from './client'
+import type { Schema } from '@/app/access'
 
 const profile = {
   id: 'test',
@@ -14,30 +15,48 @@ const fail = (status: number) => Response.json({ error: { requestId: 'req-test' 
 afterEach(() => vi.unstubAllGlobals())
 
 describe('Gateway', () => {
-  it.each(['gateway', 'openapi'])(
-    'gửi đúng hợp đồng %s, xác minh hồ sơ rồi mới mở phiên',
-    async (mode) => {
-      const schema = mode === 'openapi'
+  it.each(['/api/v1/', 'http://localhost:8000/api/v1', 'http://localhost:4010'])(
+    'dùng cùng hợp đồng OpenAPI tại %s và xác minh hồ sơ trước khi mở phiên',
+    async (base) => {
+      const url = base.replace(/\/$/, '')
+      const envelope: Schema['UserEnvelope'] = {
+        status: 'success',
+        statusCode: 200,
+        data: { ...profile, role: 'farmer', status: 'active' },
+      }
       const request = vi
         .fn<typeof fetch>()
-        .mockResolvedValueOnce(ok(tokens))
-        .mockResolvedValueOnce(ok(schema ? { user: profile } : profile))
+        .mockResolvedValueOnce(ok({ ...tokens, user: { ...profile, role: 'admin' } }))
+        .mockResolvedValueOnce(Response.json(envelope))
         .mockResolvedValueOnce(new Response(null, { status: 204 }))
       vi.stubGlobal('fetch', request)
-      const api = new Gateway('/api/v1/', mode)
-      expect(await api.login('user', 'fixture')).toEqual(profile)
-      expect(request.mock.calls[0][0]).toBe('/api/v1/auth/login')
+      const api = new Gateway(base)
+      expect(await api.login(' user ', 'fixture')).toEqual(profile)
+      expect(request.mock.calls[0][0]).toBe(url + '/auth/login')
       expect(JSON.parse(String(request.mock.calls[0][1]?.body))).toEqual({
-        [schema ? 'login' : 'identifier']: 'user',
+        identifier: 'user',
         password: 'fixture',
       })
-      expect(request.mock.calls[1][0]).toBe('/api/v1' + (schema ? '/me' : '/auth/me'))
+      expect(request.mock.calls[1][0]).toBe(url + '/auth/me')
       expect(request.mock.calls[1][1]?.headers).toMatchObject({ Authorization: 'Bearer fixture-a' })
       await api.logout()
       await expect(api.me()).rejects.toMatchObject({ status: 401 })
       expect(request).toHaveBeenCalledTimes(3)
     },
   )
+  it('xử lý lỗi công khai của Express khi không có error.code', async () => {
+    const error: Schema['ErrorResponse'] = { status: 'error', statusCode: 429, message: 'Thử lại sau' }
+    const request = vi
+      .fn()
+      .mockResolvedValue(Response.json(error, { status: 429, headers: { 'X-Request-Id': 'req-19' } }))
+    vi.stubGlobal('fetch', request)
+    await expect(new Gateway().login('tester', 'test')).rejects.toMatchObject({
+      status: 429,
+      code: 'RATE_LIMITED',
+      requestId: 'req-19',
+    })
+    expect(request).toHaveBeenCalledTimes(1)
+  })
   it('dùng chung một lần refresh cho hai 401 và giữ khóa của từng lần ghi', async () => {
     const request = vi.fn<typeof fetch>(async (path, init) => {
       if (path === '/auth/login') return ok(tokens)
@@ -47,7 +66,7 @@ describe('Gateway', () => {
       return fail(401)
     })
     vi.stubGlobal('fetch', request)
-    const api = new Gateway('', 'gateway')
+    const api = new Gateway('')
     await api.login('user', 'fixture')
     expect(await Promise.all([api.authorized('/first', {}), api.authorized('/second', {})])).toEqual([
       'saved',
@@ -98,7 +117,7 @@ describe('Gateway', () => {
         .mockResolvedValueOnce(ok({ ...profile, status: 'locked' }))
         .mockResolvedValueOnce(ok(null)),
     )
-    const api = new Gateway('/api/v1', 'gateway')
+    const api = new Gateway('/api/v1')
     await expect(api.login('user', 'fixture')).rejects.toMatchObject({ status: 403 })
     await expect(api.login('user', 'fixture')).rejects.toMatchObject({ status: 502 })
   })

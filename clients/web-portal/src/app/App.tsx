@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { Navigate, useLocation, useNavigate, Route, Routes } from 'react-router-dom'
+import { Navigate, useLocation, Route, Routes } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Gateway } from '@/api/client'
 import { Notice } from '@/components/common'
@@ -17,6 +17,7 @@ const samples =
   import.meta.env.DEV && import.meta.env.VITE_ENABLE_MOCK === 'true'
     ? await import('@/mock/accounts')
     : null
+const SensorPage = lazy(() => import('@/features/sensors/SensorPage'))
 const api = new Gateway()
 const pending = (
   <p className="notice" role="status">
@@ -26,7 +27,8 @@ const pending = (
 
 export default function App() {
   const location = useLocation()
-  const navigate = useNavigate()
+  // A manual logout must not turn the last private URL into the next user's destination.
+  const [signedOutAt, setSignedOutAt] = useState<string>()
   const [user, setUser] = useState<User | undefined>(() => samples?.restore())
   const path = location.pathname.replace(/\/+$/, '') || '/'
   const target = new URLSearchParams(location.search).get('next')
@@ -43,8 +45,8 @@ export default function App() {
         .logout()
         .catch(() => toast.error('Đã xóa phiên trên Web. Gateway chưa xác nhận đăng xuất.'))
     toast.dismiss()
+    setSignedOutAt(location.key)
     setUser(undefined)
-    navigate('/login', { replace: true })
   }
   async function login(id: string, password: string, remember: boolean) {
     const account = samples ? samples.signIn(id, remember) : await api.login(id, password)
@@ -53,7 +55,16 @@ export default function App() {
   }
   function privateRoute() {
     if (!authenticated)
-      return <Navigate replace to={'/login?next=' + encodeURIComponent(path + location.search)} />
+      return (
+        <Navigate
+          replace
+          to={
+            location.key === signedOutAt
+              ? '/login'
+              : '/login?next=' + encodeURIComponent(path + location.search)
+          }
+        />
+      )
     if (!knownPath(path) || !allowed(user, path))
       return (
         <Notice title="403 · Không có quyền truy cập">
@@ -66,6 +77,8 @@ export default function App() {
         <Suspense fallback={pending}>
           {path === help[user.role] ? (
             <Help role={user.role} />
+          ) : path === '/dashboard/sensors' ? (
+            <SensorPage key={user.id} user={user} api={api} onExpired={logout} />
           ) : Portal ? (
             <Portal user={user} path={path} />
           ) : (

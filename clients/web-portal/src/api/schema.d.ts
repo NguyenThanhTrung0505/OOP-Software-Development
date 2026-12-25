@@ -76,11 +76,92 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["AuthTokensEnvelope"];
+                        "application/json": components["schemas"]["RegisterEnvelope"];
                     };
                 };
                 400: components["responses"]["BadRequest"];
                 409: components["responses"]["Conflict"];
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/verify-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Xác thực email bằng mã OTP */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["VerifyEmailRequest"];
+                };
+            };
+            responses: {
+                /** @description Xác thực thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/resend-otp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gửi lại mã OTP xác thực email */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EmailRequest"];
+                };
+            };
+            responses: {
+                /** @description OTP đã được gửi lại */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["NotFound"];
                 429: components["responses"]["TooManyRequests"];
             };
         };
@@ -186,7 +267,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Thu hồi refresh token (không cần access token còn hạn) */
+        /** Thu hồi refresh token */
         post: {
             parameters: {
                 query?: never;
@@ -216,7 +297,344 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/me": {
+    "/auth/logout-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Thu hồi toàn bộ refresh token của tài khoản */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Đã đăng xuất khỏi tất cả thiết bị */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/admin/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin tạo tài khoản player, farmer hoặc admin */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RegisterAdminRequest"];
+                };
+            };
+            responses: {
+                /** @description Tạo tài khoản thành công */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                409: components["responses"]["Conflict"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Bắt đầu đăng nhập Google OAuth 2.0 bằng PKCE
+         * @description Gateway tạo `state` và PKCE `code_verifier`, lưu tạm cặp giá trị trong
+         *     cookie HTTP-only `cronks_oauth_state`, sau đó redirect sang trang cấp phép của Google.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Redirect sang Google Authorization URL */
+                302: {
+                    headers: {
+                        /** @description Cookie HTTP-only chứa state và PKCE verifier */
+                        "Set-Cookie"?: string;
+                        /** @description URL Google OAuth */
+                        Location?: string;
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/google/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Nhận callback sau khi Google xác thực
+         * @description Gateway kiểm tra callback `state` với cookie OAuth, lấy token Google,
+         *     tạo hoặc liên kết tài khoản, rồi đặt refresh token trong cookie HTTP-only.
+         *     Sau khi thành công, Gateway redirect về Web tại
+         *     `{FRONTEND_URL}/auth/callback?status=success`.
+         *     Khi thất bại, Gateway redirect về
+         *     `{FRONTEND_URL}/login?error=<errorCode>`.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Google authorization code */
+                    code?: string;
+                    /** @description Giá trị state dùng để chống CSRF */
+                    state?: string;
+                    /** @description Mã lỗi do Google trả lại khi người dùng từ chối hoặc OAuth thất bại */
+                    error?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Redirect về frontend sau khi thành công hoặc thất bại */
+                302: {
+                    headers: {
+                        /** @description Refresh token cookie chỉ được đặt khi OAuth thành công */
+                        "Set-Cookie"?: string;
+                        /**
+                         * @description Thành công: `/auth/callback?status=success`.
+                         *     Thất bại: `/login?error=google_cancelled`,
+                         *     `invalid_oauth_state`, `account_restricted`,
+                         *     `account_unavailable` hoặc `google_auth_failed`.
+                         */
+                        Location?: string;
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/forgot-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gửi OTP đặt lại mật khẩu */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EmailRequest"];
+                };
+            };
+            responses: {
+                /** @description Yêu cầu đã được xử lý */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/forgot-password/verify-otp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Xác thực OTP đặt lại mật khẩu */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["VerifyEmailRequest"];
+                };
+            };
+            responses: {
+                /** @description OTP hợp lệ */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đặt lại mật khẩu bằng reset token */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ResetPasswordRequest"];
+                };
+            };
+            responses: {
+                /** @description Đặt lại mật khẩu thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/change-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đổi mật khẩu cho tài khoản hiện tại */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChangePasswordRequest"];
+                };
+            };
+            responses: {
+                /** @description Đổi mật khẩu thành công */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/me": {
         parameters: {
             query?: never;
             header?: never;
@@ -239,7 +657,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["MeEnvelope"];
+                        "application/json": components["schemas"]["UserEnvelope"];
                     };
                 };
                 401: components["responses"]["Unauthorized"];
@@ -250,7 +668,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Cập nhật hồ sơ (displayName, avatarKey, fullName, phone) */
+        /** Cập nhật username, họ tên và số điện thoại */
         patch: {
             parameters: {
                 query?: never;
@@ -270,7 +688,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["MeEnvelope"];
+                        "application/json": components["schemas"]["UserEnvelope"];
                     };
                 };
                 400: components["responses"]["BadRequest"];
@@ -299,21 +717,13 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description State hiện tại */
+                /** @description State hiện tại của người chơi */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            data: {
-                                profile: components["schemas"]["PlayerProfile"];
-                                plots: components["schemas"]["VirtualPlot"][];
-                                inventory: components["schemas"]["InventoryItem"][];
-                                /** Format: date-time */
-                                serverTime: string;
-                            };
-                        };
+                        "application/json": components["schemas"]["CoreGameStateEnvelope"];
                     };
                 };
                 401: components["responses"]["Unauthorized"];
@@ -350,9 +760,46 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            data: components["schemas"]["VirtualPlot"][];
-                        };
+                        "application/json": components["schemas"]["CorePlotListEnvelope"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/game/plots/{plotId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lấy thông tin một ô đất ảo */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    plotId: components["parameters"]["PlotId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Chi tiết ô đất, gồm thông tin cây trồng và các giai đoạn nếu có */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CorePlotDetailEnvelope"];
                     };
                 };
                 401: components["responses"]["Unauthorized"];
@@ -389,9 +836,49 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            data: components["schemas"]["InventoryItem"][];
-                        };
+                        "application/json": components["schemas"]["CoreInventoryListEnvelope"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/game/inventory/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lịch sử biến động vật phẩm của người chơi */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Số trang, mặc định là 1 */
+                    page?: number;
+                    /** @description Số bản ghi mỗi trang, mặc định là 10; tối đa 500 */
+                    pageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Các bản ghi lịch sử vật phẩm mới nhất trước */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CoreInventoryHistoryEnvelope"];
                     };
                 };
                 401: components["responses"]["Unauthorized"];
@@ -480,7 +967,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/game/actions": {
+    "/game/actions/plant-crop": {
         parameters: {
             query?: never;
             header?: never;
@@ -490,42 +977,80 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Thực hiện hành động canh tác (plant, water, harvest, clear)
-         * @description Client chỉ gửi ý định (intent). Backend quyết định yield, coin, kết quả.
-         *     Retry cùng `Idempotency-Key` trả HTTP 200 với kết quả cũ, không lặp tác động.
-         *     `fertilize` nằm ngoài MVP nên không có trong enum.
+         * Gieo hạt giống vào ô đất trống
+         * @description Gửi lại cùng idempotencyKey sẽ trả lại kết quả đã lưu thay vì lặp thao tác.
          */
         post: {
             parameters: {
                 query?: never;
-                header: {
-                    /** @description UUID mới cho mỗi ý định. Retry phải giữ nguyên key. */
-                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
-                };
+                header?: never;
                 path?: never;
                 cookie?: never;
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["PlantActionRequest"] | components["schemas"]["SimpleActionRequest"];
+                    "application/json": components["schemas"]["PlantCropRequest"];
                 };
             };
             responses: {
-                /** @description Thành công (hoặc replay kết quả cũ) */
+                /** @description Đã gieo hạt hoặc trả lại kết quả của lần gọi trước */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ActionResultEnvelope"];
+                        "application/json": components["schemas"]["CoreActionEnvelope"];
                     };
                 };
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
-                404: components["responses"]["NotFound"];
-                409: components["responses"]["Conflict"];
-                422: components["responses"]["BusinessRule"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/game/actions/harvest-crop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Thu hoạch cây trồng đã chín
+         * @description Gửi lại cùng idempotencyKey sẽ trả lại kết quả đã lưu thay vì lặp thao tác.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["HarvestCropRequest"];
+                };
+            };
+            responses: {
+                /** @description Đã thu hoạch hoặc trả lại kết quả của lần gọi trước */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CoreActionEnvelope"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
             };
         };
         delete?: never;
@@ -1044,30 +1569,14 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /**
-         * @description 12 mã đầu là baseline S5 §6. Các mã còn lại (đánh dấu proposed) chưa có trong S5 và cần nhóm duyệt.
-         *     UI map tiếng Việt theo `code`, không parse `message`.
-         * @example VALIDATION_ERROR
-         * @enum {string}
-         */
-        ErrorCode: "AUTH_INVALID" | "FORBIDDEN" | "VALIDATION_ERROR" | "NOT_ENOUGH_COIN" | "NOT_ENOUGH_ITEM" | "PLOT_NOT_READY" | "LEVEL_TOO_LOW" | "OUT_OF_STOCK" | "LIMIT_EXCEEDED" | "CONFLICT_VERSION" | "LISTING_UNAVAILABLE" | "INVALID_TRANSITION" | "NOT_FOUND" | "EMAIL_OR_USERNAME_TAKEN" | "ACCOUNT_LOCKED" | "IDEMPOTENCY_KEY_MISMATCH" | "RATE_LIMITED" | "INTERNAL_ERROR";
+        /** @description Envelope lỗi công khai của API Gateway */
         ErrorResponse: {
-            error: {
-                code: components["schemas"]["ErrorCode"];
-                /** @example Dữ liệu đầu vào không hợp lệ */
-                message: string;
-                details?: {
-                    /** @example password */
-                    field?: string;
-                    /** @example Tối thiểu 8 ký tự */
-                    issue?: string;
-                }[];
-                /**
-                 * @description Dùng để truy vết log xuyên gateway và service
-                 * @example 7d2f1c0e-3b9a-4c71-8f5e-0a1b2c3d4e5f
-                 */
-                requestId: string;
-            };
+            /** @enum {string} */
+            status: "error";
+            /** @example 400 */
+            statusCode: number;
+            /** @example Dữ liệu không hợp lệ */
+            message: string;
         };
         PageMeta: {
             /** @example 20 */
@@ -1085,14 +1594,55 @@ export interface components {
             username: string;
             /** Format: email */
             email: string;
-            /** @description bcrypt chỉ dùng 72 byte đầu nên giới hạn 72 */
+            /** @description Tối thiểu 1 chữ hoa, 1 chữ thường, 1 số và 1 ký tự đặc biệt */
             password: string;
-            displayName: string;
+            fullName?: string | null;
+            phone?: string | null;
+        };
+        RegisterEnvelope: {
+            /** @example success */
+            status: string;
+            /** @example 201 */
+            statusCode: number;
+            message: string;
+            data: components["schemas"]["UserSummary"];
+        };
+        RegisterAdminRequest: {
+            username: string;
+            /** Format: email */
+            email: string;
+            password: string;
+            fullName?: string | null;
+            phone?: string | null;
+            /**
+             * @default player
+             * @enum {string}
+             */
+            role: "player" | "farmer" | "admin";
         };
         LoginRequest: {
             /** @description Username hoặc email */
-            login: string;
+            identifier: string;
             password: string;
+        };
+        VerifyEmailRequest: {
+            /** Format: email */
+            email: string;
+            otp: string;
+        };
+        EmailRequest: {
+            /** Format: email */
+            email: string;
+        };
+        ResetPasswordRequest: {
+            resetToken: string;
+            newPassword: string;
+            confirmPassword?: string;
+        };
+        ChangePasswordRequest: {
+            currentPassword: string;
+            newPassword: string;
+            confirmPassword?: string;
         };
         RefreshRequest: {
             refreshToken: string;
@@ -1106,13 +1656,23 @@ export interface components {
             email: string;
             /** @enum {string} */
             role: "player" | "farmer" | "admin";
-            /**
-             * @description v1 chưa có OTP nên chưa có `pending`
-             * @enum {string}
-             */
-            status: "active" | "locked";
+            /** @enum {string} */
+            status: "pending" | "active" | "locked";
+            /** Format: date-time */
+            emailVerifiedAt?: string | null;
+            fullName?: string | null;
+            phone?: string | null;
+            /** Format: date-time */
+            lastLoginAt?: string | null;
+            /** Format: date-time */
+            createdAt?: string;
         };
         AuthTokensEnvelope: {
+            /** @example success */
+            status: string;
+            /** @example 200 */
+            statusCode: number;
+            message?: string | null;
             data: {
                 accessToken: string;
                 refreshToken: string;
@@ -1125,16 +1685,184 @@ export interface components {
             };
         };
         UpdateMeRequest: {
-            displayName?: string;
-            avatarKey?: string;
-            fullName?: string;
-            phone?: string;
+            fullName?: string | null;
+            phone?: string | null;
+            username?: string | null;
         };
         MeEnvelope: {
             data: {
                 user?: components["schemas"]["UserSummary"];
                 profile?: components["schemas"]["PlayerProfile"];
             };
+        };
+        UserEnvelope: {
+            /** @example success */
+            status: string;
+            /** @example 200 */
+            statusCode: number;
+            message?: string | null;
+            data: components["schemas"]["UserSummary"];
+        };
+        CoreGameStateEnvelope: {
+            /** @enum {string} */
+            status: "success";
+            /** @example 200 */
+            statusCode: number;
+            message: string;
+            data: {
+                profile: components["schemas"]["CorePlayerProfile"];
+                plots: components["schemas"]["CoreVirtualPlot"][];
+                inventory: components["schemas"]["CoreInventoryItem"][];
+            };
+        };
+        CorePlotListEnvelope: {
+            /** @enum {string} */
+            status: "success";
+            statusCode: number;
+            message: string;
+            data: components["schemas"]["CoreVirtualPlot"][];
+        };
+        CorePlotDetailEnvelope: {
+            /** @enum {string} */
+            status: "success";
+            statusCode: number;
+            message: string;
+            data: components["schemas"]["CoreVirtualPlot"] | null;
+        };
+        CoreInventoryListEnvelope: {
+            /** @enum {string} */
+            status: "success";
+            statusCode: number;
+            message: string;
+            data: components["schemas"]["CoreInventoryItem"][];
+        };
+        CoreInventoryHistoryEnvelope: {
+            /** @enum {string} */
+            status: "success";
+            statusCode: number;
+            message: string;
+            data: components["schemas"]["CoreInventoryLedgerEntry"][];
+        };
+        CoreActionEnvelope: {
+            /** @enum {string} */
+            status: "success";
+            /** @example 200 */
+            statusCode: number;
+            message: string;
+            /** @description Kết quả của hành động; cấu trúc khác nhau giữa gieo hạt và thu hoạch. */
+            data: {
+                [key: string]: unknown;
+            };
+        };
+        PlantCropRequest: {
+            /** Format: uuid */
+            plotId: string;
+            cropId: number;
+            idempotencyKey: string;
+        };
+        HarvestCropRequest: {
+            /** Format: uuid */
+            plotId: string;
+            idempotencyKey: string;
+        };
+        CorePlayerProfile: {
+            /** Format: uuid */
+            userId: string;
+            displayName: string;
+            avatarKey?: string | null;
+            level: number;
+            /** @description BigInt được serialize thành chuỗi JSON. */
+            xp: string;
+            /** @description BigInt được serialize thành chuỗi JSON. */
+            coins: string;
+            /** @description BigInt được serialize thành chuỗi JSON. */
+            totalPlaytimeSec: string;
+            tutorialDone: boolean;
+        };
+        CoreVirtualPlot: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            userId: string;
+            slotIndex: number;
+            /** Format: uuid */
+            physicalPlotId?: string | null;
+            cropId?: number | null;
+            /** @enum {string} */
+            status: "empty" | "growing" | "harvestable" | "withered";
+            /** Format: date-time */
+            plantedAt?: string | null;
+            stageNo?: number | null;
+            waterLevel: number;
+            health: number;
+            delayMinutes?: number;
+            /** Format: date-time */
+            lastWateredAt?: string | null;
+            /** Format: date-time */
+            harvestReadyAt?: string | null;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            crop?: components["schemas"]["CoreCropDetails"] | null;
+        };
+        CoreCropDetails: {
+            id?: number;
+            code?: string;
+            name?: string;
+            description?: string | null;
+            iconUrl?: string | null;
+            seedPrice?: number;
+            baseSellPrice?: number;
+            growthMinutes?: number;
+            waterIntervalMin?: number;
+            yieldMin?: number;
+            yieldMax?: number;
+            growthStages?: components["schemas"]["CoreCropGrowthStage"][];
+        };
+        CoreCropGrowthStage: {
+            stageNo?: number;
+            name?: string;
+            startPct?: number;
+            prefabKey?: string | null;
+            imageUrl?: string | null;
+        };
+        CoreInventoryItem: {
+            /** Format: uuid */
+            userId: string;
+            /** @enum {string} */
+            kind: "seed" | "produce";
+            cropId: number;
+            quantity: number;
+            /** Format: date-time */
+            updatedAt?: string;
+            crop: components["schemas"]["CoreInventoryCrop"];
+        };
+        CoreInventoryCrop: {
+            id?: number;
+            code?: string;
+            name?: string;
+            iconUrl?: string | null;
+            seedPrice?: number;
+            baseSellPrice?: number;
+        };
+        CoreInventoryLedgerEntry: {
+            /** @description BigInt được serialize thành chuỗi JSON. */
+            id: string;
+            /** Format: uuid */
+            userId: string;
+            /** @enum {string} */
+            kind: "seed" | "produce";
+            cropId: number;
+            delta: number;
+            quantityAfter: number;
+            reason: string;
+            refType?: string | null;
+            refId?: string | null;
+            idempotencyKey: string;
+            /** Format: date-time */
+            createdAt: string;
+            crop: components["schemas"]["CoreInventoryCrop"];
         };
         PlayerProfile: {
             /** Format: uuid */
@@ -1236,10 +1964,7 @@ export interface components {
             };
         };
         PlantActionRequest: {
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
+            /** @enum {string} */
             action: "plant";
             /** Format: uuid */
             virtualPlotId: string;
@@ -1247,10 +1972,7 @@ export interface components {
             cropId: number;
         };
         SimpleActionRequest: {
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
+            /** @enum {string} */
             action: "water" | "harvest" | "clear";
             /** Format: uuid */
             virtualPlotId: string;
@@ -1424,7 +2146,7 @@ export interface components {
         };
     };
     responses: {
-        /** @description Dữ liệu sai định dạng (VALIDATION_ERROR) */
+        /** @description Dữ liệu sai định dạng */
         BadRequest: {
             headers: {
                 [name: string]: unknown;
@@ -1432,23 +2154,15 @@ export interface components {
             content: {
                 /**
                  * @example {
-                 *       "error": {
-                 *         "code": "VALIDATION_ERROR",
-                 *         "message": "Dữ liệu đầu vào không hợp lệ",
-                 *         "details": [
-                 *           {
-                 *             "field": "password",
-                 *             "issue": "Tối thiểu 8 ký tự"
-                 *           }
-                 *         ],
-                 *         "requestId": "7d2f1c0e-3b9a-4c71-8f5e-0a1b2c3d4e5f"
-                 *       }
+                 *       "status": "error",
+                 *       "statusCode": 400,
+                 *       "message": "Dữ liệu không hợp lệ"
                  *     }
                  */
                 "application/json": components["schemas"]["ErrorResponse"];
             };
         };
-        /** @description Token sai/hết hạn hoặc sai thông tin đăng nhập (AUTH_INVALID) */
+        /** @description Token sai hoặc chưa đăng nhập */
         Unauthorized: {
             headers: {
                 [name: string]: unknown;
@@ -1456,17 +2170,15 @@ export interface components {
             content: {
                 /**
                  * @example {
-                 *       "error": {
-                 *         "code": "AUTH_INVALID",
-                 *         "message": "Token không hợp lệ hoặc đã hết hạn",
-                 *         "requestId": "7d2f1c0e-3b9a-4c71-8f5e-0a1b2c3d4e5f"
-                 *       }
+                 *       "status": "error",
+                 *       "statusCode": 401,
+                 *       "message": "Chưa xác thực hoặc token không hợp lệ"
                  *     }
                  */
                 "application/json": components["schemas"]["ErrorResponse"];
             };
         };
-        /** @description Không đủ quyền hoặc tài khoản bị khóa (FORBIDDEN, ACCOUNT_LOCKED) */
+        /** @description Không đủ quyền hoặc tài khoản bị khóa */
         Forbidden: {
             headers: {
                 [name: string]: unknown;
@@ -1474,17 +2186,15 @@ export interface components {
             content: {
                 /**
                  * @example {
-                 *       "error": {
-                 *         "code": "FORBIDDEN",
-                 *         "message": "Không đủ quyền thực hiện",
-                 *         "requestId": "7d2f1c0e-3b9a-4c71-8f5e-0a1b2c3d4e5f"
-                 *       }
+                 *       "status": "error",
+                 *       "statusCode": 403,
+                 *       "message": "Bạn không có quyền thực hiện thao tác này"
                  *     }
                  */
                 "application/json": components["schemas"]["ErrorResponse"];
             };
         };
-        /** @description Không tìm thấy tài nguyên (NOT_FOUND) */
+        /** @description Không tìm thấy tài nguyên */
         NotFound: {
             headers: {
                 [name: string]: unknown;
@@ -1492,17 +2202,15 @@ export interface components {
             content: {
                 /**
                  * @example {
-                 *       "error": {
-                 *         "code": "NOT_FOUND",
-                 *         "message": "Không tìm thấy tài nguyên",
-                 *         "requestId": "7d2f1c0e-3b9a-4c71-8f5e-0a1b2c3d4e5f"
-                 *       }
+                 *       "status": "error",
+                 *       "statusCode": 404,
+                 *       "message": "Không tìm thấy tài nguyên"
                  *     }
                  */
                 "application/json": components["schemas"]["ErrorResponse"];
             };
         };
-        /** @description Xung đột (CONFLICT_VERSION, IDEMPOTENCY_KEY_MISMATCH, EMAIL_OR_USERNAME_TAKEN) */
+        /** @description Dữ liệu trùng lặp hoặc xung đột trạng thái */
         Conflict: {
             headers: {
                 [name: string]: unknown;
@@ -1510,17 +2218,15 @@ export interface components {
             content: {
                 /**
                  * @example {
-                 *       "error": {
-                 *         "code": "CONFLICT_VERSION",
-                 *         "message": "Phiên bản dữ liệu đã thay đổi, vui lòng tải lại",
-                 *         "requestId": "7d2f1c0e-3b9a-4c71-8f5e-0a1b2c3d4e5f"
-                 *       }
+                 *       "status": "error",
+                 *       "statusCode": 409,
+                 *       "message": "Dữ liệu bị trùng lặp hoặc xung đột trạng thái"
                  *     }
                  */
                 "application/json": components["schemas"]["ErrorResponse"];
             };
         };
-        /** @description Vi phạm luật nghiệp vụ (NOT_ENOUGH_COIN, NOT_ENOUGH_ITEM, PLOT_NOT_READY, LEVEL_TOO_LOW, OUT_OF_STOCK, LIMIT_EXCEEDED, LISTING_UNAVAILABLE, INVALID_TRANSITION) */
+        /** @description Yêu cầu không thỏa điều kiện nghiệp vụ */
         BusinessRule: {
             headers: {
                 [name: string]: unknown;
@@ -1528,17 +2234,15 @@ export interface components {
             content: {
                 /**
                  * @example {
-                 *       "error": {
-                 *         "code": "PLOT_NOT_READY",
-                 *         "message": "Ô đất chưa ở trạng thái phù hợp với hành động",
-                 *         "requestId": "7d2f1c0e-3b9a-4c71-8f5e-0a1b2c3d4e5f"
-                 *       }
+                 *       "status": "error",
+                 *       "statusCode": 422,
+                 *       "message": "Không thỏa điều kiện nghiệp vụ"
                  *     }
                  */
                 "application/json": components["schemas"]["ErrorResponse"];
             };
         };
-        /** @description Vượt rate limit (RATE_LIMITED) */
+        /** @description Vượt giới hạn số yêu cầu */
         TooManyRequests: {
             headers: {
                 [name: string]: unknown;
@@ -1546,11 +2250,9 @@ export interface components {
             content: {
                 /**
                  * @example {
-                 *       "error": {
-                 *         "code": "RATE_LIMITED",
-                 *         "message": "Quá nhiều yêu cầu, vui lòng thử lại sau",
-                 *         "requestId": "7d2f1c0e-3b9a-4c71-8f5e-0a1b2c3d4e5f"
-                 *       }
+                 *       "status": "error",
+                 *       "statusCode": 429,
+                 *       "message": "Quá nhiều yêu cầu, vui lòng thử lại sau"
                  *     }
                  */
                 "application/json": components["schemas"]["ErrorResponse"];

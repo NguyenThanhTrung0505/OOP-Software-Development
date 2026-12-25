@@ -88,7 +88,6 @@ export default function Portal({ user, path }: { user: User; path: Path }) {
       return <Settings reset={reset} />
     case '/admin':
     case '/market/sensors':
-    case '/dashboard/sensors':
       return <Dashboard key={path} overview={path === '/admin'} plots={plots} role={user.role} />
   }
 }

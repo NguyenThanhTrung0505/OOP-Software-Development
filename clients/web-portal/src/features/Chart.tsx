@@ -3,11 +3,48 @@ import { curveMonotoneX, line } from 'd3-shape'
 import { number } from '@/lib/utils'
 import type { Series } from '@/mock/series'
 
-export function Curve({ series: s, mini = false }: { series: Series; mini?: boolean }) {
+type ChartData = Pick<
+  Series,
+  | 'id'
+  | 'name'
+  | 'summary'
+  | 'values'
+  | 'times'
+  | 'format'
+  | 'latest'
+  | 'unit'
+  | 'limits'
+  | 'tick'
+  | 'label'
+> & {
+  tickAt?: (iso: string) => string
+}
+
+// Sensor readings can arrive at irregular intervals. Position points by UTC time.
+function axis(s: ChartData) {
+  const max = s.times.length - 1
+  const start = Date.parse(s.times[0])
+  const length = Date.parse(s.times[max]) - start
+  const fraction = (i: number) => (length ? (Date.parse(s.times[i]) - start) / length : 0.5)
+  function nearest(target: number) {
+    let lo = 0,
+      hi = max
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1
+      if (fraction(mid) < target) lo = mid + 1
+      else hi = mid
+    }
+    return lo > 0 && target - fraction(lo - 1) <= fraction(lo) - target ? lo - 1 : lo
+  }
+  return { fraction, nearest, at: (x: number) => new Date(start + length * x).toISOString() }
+}
+
+export function Curve({ series: s, mini = false }: { series: ChartData; mini?: boolean }) {
   const id = useId().replace(/:/g, '')
   const [low, high] = mini ? [s.summary[0], s.summary[2]] : s.limits
+  const { fraction } = axis(s)
   const d = line<number>()
-    .x((_, i) => (1000 * i) / (s.values.length - 1))
+    .x((_, i) => 1000 * fraction(i))
     .y((v) => 240 - (240 * (v - low)) / (high - low || 1))
     .curve(curveMonotoneX)(s.values)
   return (
@@ -37,23 +74,25 @@ export function Curve({ series: s, mini = false }: { series: Series; mini?: bool
 }
 export function Chart({
   series: s,
-  index,
+  index: requested,
   setIndex,
 }: {
-  series: Series
+  series: ChartData
   index: number
   setIndex: (index: number) => void
 }) {
   const [low, high] = s.limits
   const max = s.values.length - 1
+  const index = Math.max(0, Math.min(max, requested))
+  const { fraction, nearest, at } = axis(s)
   const value = s.values[index]
-  const x = (100 * index) / max
+  const x = 100 * fraction(index)
   const y = (v: number) => (100 * (high - v)) / (high - low) + '%'
   function point(e: PointerEvent<HTMLDivElement>) {
     const box = e.currentTarget.getBoundingClientRect()
-    setIndex(Math.max(0, Math.min(max, Math.round((max * (e.clientX - box.left)) / box.width))))
+    setIndex(nearest((e.clientX - box.left) / box.width))
   }
-  const count = max === 13 ? 8 : max === 6 ? 7 : 9
+  const count = s.tickAt ? Math.min(9, max + 1) : max === 13 ? 8 : max === 6 ? 7 : 9
   return (
     <>
       <div
@@ -87,15 +126,16 @@ export function Chart({
           return (
             <div key={i} className="grid-line" style={{ top: i * 25 + '%' }}>
               <span>
-                {s.id === 'light'
-                  ? n / 1000 + (n ? 'k' : '')
-                  : number(n, n % 1 ? 1 : 0) + (['%', '°C'].includes(s.unit) ? s.unit : '')}
+                {s.id === 'light' && Math.abs(n) >= 1000
+                  ? number(n / 1000, n % 1000 ? 1 : 0) + 'k'
+                  : number(n, Math.abs(n - Math.round(n)) < 1e-6 ? 0 : high - low < 1 ? 2 : 1) +
+                    (['%', '°C'].includes(s.unit) ? s.unit : '')}
               </span>
             </div>
           )
         })}
-        <Curve series={s} />
-        <span className="point" style={{ left: '100%', top: y(s.latest) }} />
+        {max > 0 && <Curve series={s} />}
+        <span className="point" style={{ left: max ? '100%' : '50%', top: y(s.latest) }} />
         <div className="marker" style={{ left: x + '%' }}>
           <span className="point" style={{ top: y(value) }} />
           <div
@@ -108,9 +148,13 @@ export function Chart({
             </b>
           </div>
         </div>
-        <div className="ticks">
+        <div className="ticks" style={max ? undefined : { justifyContent: 'center' }}>
           {Array.from({ length: count }, (_, i) => (
-            <span key={i}>{s.tick(Math.round((i * max) / (count - 1)))}</span>
+            <span key={i}>
+              {s.tickAt
+                ? s.tickAt(at(i / (count - 1 || 1)))
+                : s.tick(Math.round((i * max) / (count - 1)))}
+            </span>
           ))}
         </div>
       </div>

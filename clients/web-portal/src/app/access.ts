@@ -1,7 +1,7 @@
 import type { components } from '@/api/schema'
 
 export type Schema = components['schemas']
-export type User = Schema['UserSummary'] & { fullName?: string | null }
+export type User = Schema['UserSummary']
 export type Role = User['role']
 export const roleNames = { player: 'Người chơi', farmer: 'Nông dân', admin: 'Admin' }
 export function activeUser(value: unknown): value is User {

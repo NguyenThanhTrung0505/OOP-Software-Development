@@ -1,7 +1,8 @@
 import { activeUser, type Schema } from '@/app/access'
 
 type Tokens = Pick<Schema['AuthTokensEnvelope']['data'], 'accessToken' | 'refreshToken'>
-const messages: Partial<Record<Schema['ErrorCode'], string>> = {
+// Gateway exposes HTTP status and message. Some services also supply a machine code.
+const messages = {
   AUTH_INVALID: 'Thông tin đăng nhập không đúng hoặc phiên đã hết hạn.',
   FORBIDDEN: 'Bạn không có quyền thực hiện thao tác này.',
   ACCOUNT_LOCKED: 'Tài khoản đã bị khóa.',
@@ -12,7 +13,8 @@ const messages: Partial<Record<Schema['ErrorCode'], string>> = {
   NOT_ENOUGH_COIN: 'Số dư không đủ.',
   INVALID_TRANSITION: 'Trạng thái đơn đã thay đổi.',
 }
-const byStatus: Record<number, Schema['ErrorCode']> = {
+type MessageKey = keyof typeof messages
+const byStatus: Partial<Record<number, MessageKey>> = {
   400: 'VALIDATION_ERROR',
   401: 'AUTH_INVALID',
   403: 'FORBIDDEN',
@@ -22,9 +24,10 @@ export class ApiError extends Error {
   status: number
   code: string
   requestId?: string
-  constructor(status: number, code?: Schema['ErrorCode'], requestId?: string) {
-    const key = code ?? byStatus[status]
-    super(messages[key] ?? messages[byStatus[status]] ?? 'Không thể xử lý phản hồi từ hệ thống.')
+  constructor(status: number, code?: unknown, requestId?: string) {
+    const key =
+      typeof code === 'string' && Object.hasOwn(messages, code) ? (code as MessageKey) : byStatus[status]
+    super(key ? messages[key] : 'Không thể xử lý phản hồi từ hệ thống.')
     this.status = status
     this.code = key ?? 'UNKNOWN'
     this.requestId = requestId
@@ -36,13 +39,8 @@ export class Gateway {
   private refreshing?: Promise<void>
   private controller = new AbortController()
   private base: string
-  private schema: boolean
-  constructor(
-    base = import.meta.env.VITE_API_BASE_URL || '/api/v1',
-    profile = import.meta.env.VITE_API_PROFILE,
-  ) {
+  constructor(base = import.meta.env.VITE_API_BASE_URL || '/api/v1') {
     this.base = base.replace(/\/+$/, '')
-    this.schema = profile === 'openapi'
   }
   private async send(
     path: string,
@@ -56,6 +54,7 @@ export class Gateway {
       res = await fetch(this.base + path, {
         method: body === undefined ? 'GET' : 'POST',
         signal,
+        cache: 'no-store',
         headers: {
           Accept: 'application/json',
           ...(body !== undefined && { 'Content-Type': 'application/json' }),
@@ -65,6 +64,7 @@ export class Gateway {
         body: JSON.stringify(body),
       })
     } catch {
+      signal.throwIfAborted()
       throw new Error('Không thể kết nối đến Gateway. Hãy kiểm tra mạng và thử lại.')
     }
     if (res.status === 204) return
@@ -94,11 +94,8 @@ export class Gateway {
   async login(login: string, password: string) {
     this.clear()
     const signal = this.controller.signal
-    const payload: Schema['LoginRequest'] = { login, password }
-    this.setTokens(
-      await this.send('/auth/login', this.schema ? payload : { identifier: login, password }),
-      signal,
-    )
+    const payload: Schema['LoginRequest'] = { identifier: login.trim(), password }
+    this.setTokens(await this.send('/auth/login', payload), signal)
     try {
       return await this.me()
     } catch (e) {
@@ -107,8 +104,7 @@ export class Gateway {
     }
   }
   async me() {
-    const data = await this.authorized(this.schema ? '/me' : '/auth/me')
-    const user = this.schema ? data?.user : data
+    const user: unknown = await this.authorized('/auth/me')
     if (!activeUser(user)) {
       this.clear()
       throw new ApiError(403)
@@ -118,7 +114,13 @@ export class Gateway {
   private async renew(signal: AbortSignal) {
     try {
       this.setTokens(
-        await this.send('/auth/refresh', { refreshToken: this.tokens?.refreshToken }),
+        await this.send(
+          '/auth/refresh',
+          { refreshToken: this.tokens?.refreshToken },
+          undefined,
+          undefined,
+          AbortSignal.any([signal, AbortSignal.timeout(10000)]),
+        ),
         signal,
       )
     } catch (e) {
@@ -128,22 +130,34 @@ export class Gateway {
       if (!signal.aborted) this.refreshing = undefined
     }
   }
+  async get(path: string, request: AbortSignal): Promise<unknown> {
+    try {
+      return await this.authorized(path, undefined, undefined, request)
+    } catch (error) {
+      request.throwIfAborted()
+      if (!this.tokens) throw new ApiError(401)
+      throw error
+    }
+  }
   async authorized(
     path: string,
     body?: unknown,
     key = body === undefined ? undefined : crypto.randomUUID(),
+    request?: AbortSignal,
   ) {
     const current = this.tokens
     if (!current) throw new ApiError(401)
-    const signal = this.controller.signal
+    const session = this.controller.signal
+    const signal = request ? AbortSignal.any([session, request]) : session
+    signal.throwIfAborted()
     try {
-      return await this.send(path, body, current.accessToken, key)
+      return await this.send(path, body, current.accessToken, key, signal)
     } catch (e) {
       if (signal.aborted || !(e instanceof ApiError) || e.status !== 401) throw e
-      if (current === this.tokens) await (this.refreshing ??= this.renew(signal))
+      if (current === this.tokens) await (this.refreshing ??= this.renew(session))
       signal.throwIfAborted()
       try {
-        return await this.send(path, body, this.tokens?.accessToken, key)
+        return await this.send(path, body, this.tokens?.accessToken, key, signal)
       } catch (err) {
         if (!signal.aborted && err instanceof ApiError && err.status === 401) this.clear()
         throw err

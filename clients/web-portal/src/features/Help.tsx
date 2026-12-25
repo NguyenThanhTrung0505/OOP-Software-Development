@@ -17,7 +17,7 @@ function sensors(path: Path): Topic {
     ],
     [
       'Đổi chỉ số và thời gian',
-      'Chọn nhiệt độ, độ ẩm không khí, độ ẩm đất hoặc ánh sáng. Chuyển giữa 1 giờ và 24 giờ.',
+      'Chọn nhiệt độ, độ ẩm không khí, độ ẩm đất hoặc ánh sáng. Chọn khoảng thời gian cần xem trong danh sách.',
     ],
     [
       'Đọc từng giá trị',
@@ -70,7 +70,7 @@ const topics: Record<Role, Topic[]> = {
       'Cảm biến',
       ['Chọn vườn', 'Chỉ xuất dữ liệu được phân công.'],
       ['Chọn phạm vi', 'Đặt chỉ số và thời gian.'],
-      ['Lưu tệp', 'Bấm Xuất báo cáo để tải CSV mẫu. Thời gian trong tệp theo UTC.'],
+      ['Lưu tệp', 'Bấm Xuất báo cáo, chọn CSV hoặc JSON rồi tải tệp. Thời gian trong tệp theo UTC.'],
     ],
     [
       'Kiểm tra lịch thu hoạch',
