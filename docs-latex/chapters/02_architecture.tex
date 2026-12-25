@@ -68,6 +68,55 @@ trong \texttt{verify.middleware.js}. Trong mã hiện tại, route
 \texttt{/auth/admin/register} là route rõ ràng có RBAC \texttt{admin};
 các route nghiệp vụ sang core/IoT/AI chưa được đăng ký đầy đủ trong root router.
 
+\subsection{Sequence diagram các luồng chính}
+
+Các sơ đồ dưới đây mô tả trình tự đăng nhập, lấy trạng thái game, gieo hạt và
+thu hoạch. Ở hai luồng gieo hạt và thu hoạch, Core Service kiểm tra dữ liệu,
+chống xử lý trùng bằng \texttt{idempotencyKey} và lưu thay đổi cùng lịch sử
+hành động trong transaction. Luồng đăng nhập được xử lý tại Gateway; các luồng
+trạng thái và hành động game thể hiện đường đi qua proxy đến Core Service.
+
+Tại thời điểm tài liệu này, Gateway chưa đăng ký các route proxy đến Core
+Service trong root router. Vì vậy, các sơ đồ game là luồng thiết kế, chưa thể
+hiện một tích hợp end-to-end đã được bật trong mã hiện tại.
+
+\clearpage
+\subsubsection{Đăng nhập}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{diagrams/Cronks-LoginSequence.png}
+  \caption{Sequence diagram đăng nhập qua \texttt{POST /api/v1/auth/login}}
+  \label{fig:sequence-login}
+\end{figure}
+
+\clearpage
+\subsubsection{Lấy trạng thái game}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{diagrams/Cronks-StateSequence.png}
+  \caption{Sequence diagram lấy trạng thái game qua \texttt{GET /api/v1/game/state}}
+  \label{fig:sequence-game-state}
+\end{figure}
+
+\clearpage
+\subsubsection{Gieo hạt và lưu trạng thái}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{diagrams/Cronks-PlantCropSequence.png}
+  \caption{Sequence diagram gieo hạt và lưu thay đổi trong transaction}
+  \label{fig:sequence-plant-crop}
+\end{figure}
+
+\clearpage
+\subsubsection{Thu hoạch và lưu kết quả}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{diagrams/Conks-HarvestCropSequence.png}
+  \caption{Sequence diagram thu hoạch và cập nhật kho nông sản trong transaction}
+  \label{fig:sequence-harvest-crop}
+\end{figure}
+\clearpage
+
 \subsection{Dữ liệu chạy trong Docker}
 
 Docker Compose tạo TimescaleDB tại cổng host mặc định \texttt{5433}, Redis tại
