@@ -58,3 +58,15 @@ it('trả về 404 khi thiếu route', async () => {
   visit('/trang-la')
   expect(await screen.findByRole('heading', { name: /404/ })).toBeTruthy()
 })
+
+it('đăng xuất từ trang cảm biến không chuyển người chơi tiếp theo vào vườn của nông dân', async () => {
+  visit('/dashboard/sensors?plot=A-01')
+  fireEvent.click(await screen.findByRole('button', { name: 'Nông dân' }))
+  await signIn()
+  expect(await screen.findByRole('slider', {}, { timeout: 3500 })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Đăng xuất' }))
+  await signIn()
+  expect(await screen.findByRole('heading', { name: 'Nông trại của tôi' })).toBeTruthy()
+  expect(screen.queryByRole('heading', { name: /403/ })).toBeNull()
+  expect(fetch).not.toHaveBeenCalled()
+})
