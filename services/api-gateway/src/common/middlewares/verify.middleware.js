@@ -13,7 +13,14 @@ const verifyToken = async (req, res, next) => {
             throw new UnAuthorizedException("Bạn chưa đăng nhập!");
         }
         const token = authHeader.split(" ")[1];
-        const decoded = verifyAccessToken(token);
+        let decoded;
+        try {
+            decoded = verifyAccessToken(token);
+        } catch (err) {
+            throw new UnAuthorizedException(
+                "Token không hợp lệ hoặc đã hết hạn!",
+            );
+        }
         const user = await AuthRepository.findUserById(decoded.sub);
         if (!user || user.status !== USER_STATUS.active || user.deletedAt) {
             throw new UnAuthorizedException(
