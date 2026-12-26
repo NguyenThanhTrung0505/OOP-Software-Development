@@ -1,0 +1,910 @@
+fileFormatVersion: 2
+guid: 2840139b1c420204a8cc22b772aa9be4
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 6707294208209636606
+    second: carrot_mature_0
+  - first:
+      213: -5976127592360019778
+    second: carrot_mature_1
+  - first:
+      213: -393269330808599583
+    second: carrot_mature_2
+  - first:
+      213: 1545315310494042329
+    second: carrot_mature_3
+  - first:
+      213: -6556764513406122054
+    second: carrot_mature_4
+  - first:
+      213: 822843268177298556
+    second: carrot_mature_5
+  - first:
+      213: 9210180509145235157
+    second: carrot_mature_6
+  - first:
+      213: -8488066644624069020
+    second: carrot_mature_7
+  - first:
+      213: 2344218834405711320
+    second: carrot_mature_8
+  - first:
+      213: -8721691720137071242
+    second: carrot_mature_9
+  - first:
+      213: 7970336356770528790
+    second: carrot_mature_10
+  - first:
+      213: 7674363018669834159
+    second: carrot_mature_11
+  - first:
+      213: 3876613043749877322
+    second: carrot_mature_12
+  - first:
+      213: 8932806386328196053
+    second: carrot_mature_13
+  - first:
+      213: 2553188839803928632
+    second: carrot_mature_14
+  - first:
+      213: -6728738190833750448
+    second: carrot_mature_15
+  - first:
+      213: -7530246503194147872
+    second: carrot_mature_16
+  - first:
+      213: -8072892027938372975
+    second: carrot_mature_17
+  - first:
+      213: 4495185988296517012
+    second: carrot_mature_18
+  - first:
+      213: 3409810471235897701
+    second: carrot_mature_19
+  - first:
+      213: -7355787275709522944
+    second: carrot_mature_20
+  - first:
+      213: -1992766039324747101
+    second: carrot_mature_21
+  - first:
+      213: 1002200942840197906
+    second: carrot_mature_22
+  - first:
+      213: 3595967306031001567
+    second: carrot_mature_23
+  - first:
+      213: -1067736194258093357
+    second: carrot_mature_24
+  - first:
+      213: 1685928190660396093
+    second: carrot_mature_25
+  - first:
+      213: 8285236108771835743
+    second: carrot_mature_26
+  - first:
+      213: -4615708776688706434
+    second: carrot_mature_27
+  - first:
+      213: -792868584292451030
+    second: carrot_mature_28
+  - first:
+      213: -402114974882571986
+    second: carrot_mature_29
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 7
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 256
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 256
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: carrot_mature_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 1189
+        height: 1216
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: efcce5cab88151d50800000000000000
+      internalID: 6707294208209636606
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: carrot_mature_1
+      rect:
+        serializedVersion: 2
+        x: 611
+        y: 1205
+        width: 15
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eb878fc1e97801da0800000000000000
+      internalID: -5976127592360019778
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: carrot_mature_2
+      rect:
+        serializedVersion: 2
+        x: 623
+        y: 1215
+        width: 41
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1eb091490a3da8af0800000000000000
+      internalID: -393269330808599583
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: carrot_mature_3
+      rect:
+        serializedVersion: 2
+        x: 657
+        y: 1189
+        width: 19
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9d848f36610127510800000000000000
+      internalID: 1545315310494042329
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: carrot_mature_4
+      rect:
+        serializedVersion: 2
+        x: 721
+        y: 1181
+        width: 8
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ab78a8e0a61b105a0800000000000000
+      internalID: -6556764513406122054
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: carrot_mature_5
+      rect:
+        serializedVersion: 2
+        x: 651
+        y: 1173
+        width: 15
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c748781c7935b6b00800000000000000
+      internalID: 822843268177298556
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: carrot_mature_6
+      rect:
+        serializedVersion: 2
+        x: 665
+        y: 1090
+        width: 45
+        height: 93
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5def3dc106221df70800000000000000
+      internalID: 9210180509145235157
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: carrot_mature_7
+      rect:
+        serializedVersion: 2
+        x: 723
+        y: 1122
+        width: 16
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 46e2751cb54543a80800000000000000
+      internalID: -8488066644624069020
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: carrot_mature_8
+      rect:
+        serializedVersion: 2
+        x: 1151
+        y: 892
+        width: 6
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8dd58841c96588020800000000000000
+      internalID: 2344218834405711320
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: carrot_mature_9
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 865
+        width: 6
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 675a3cc079356f680800000000000000
+      internalID: -8721691720137071242
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: carrot_mature_10
+      rect:
+        serializedVersion: 2
+        x: 86
+        y: 822
+        width: 30
+        height: 50
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 61e30b510b25c9e60800000000000000
+      internalID: 7970336356770528790
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: carrot_mature_11
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 835
+        width: 7
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fafb5354180d08a60800000000000000
+      internalID: 7674363018669834159
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: carrot_mature_12
+      rect:
+        serializedVersion: 2
+        x: 54
+        y: 835
+        width: 15
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a467b5c260f7cc530800000000000000
+      internalID: 3876613043749877322
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: carrot_mature_13
+      rect:
+        serializedVersion: 2
+        x: 72
+        y: 825
+        width: 9
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5d3de609414b7fb70800000000000000
+      internalID: 8932806386328196053
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: carrot_mature_14
+      rect:
+        serializedVersion: 2
+        x: 1149
+        y: 707
+        width: 88
+        height: 141
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8304101f8bfbe6320800000000000000
+      internalID: 2553188839803928632
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: carrot_mature_15
+      rect:
+        serializedVersion: 2
+        x: 30
+        y: 777
+        width: 21
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 05eefbc0448be92a0800000000000000
+      internalID: -6728738190833750448
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: carrot_mature_16
+      rect:
+        serializedVersion: 2
+        x: 30
+        y: 724
+        width: 13
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0e34cf9c3b03f7790800000000000000
+      internalID: -7530246503194147872
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: carrot_mature_17
+      rect:
+        serializedVersion: 2
+        x: 36
+        y: 601
+        width: 25
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 19286acf87357ff80800000000000000
+      internalID: -8072892027938372975
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: carrot_mature_18
+      rect:
+        serializedVersion: 2
+        x: 1172
+        y: 533
+        width: 53
+        height: 80
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4952abff6db126e30800000000000000
+      internalID: 4495185988296517012
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: carrot_mature_19
+      rect:
+        serializedVersion: 2
+        x: 36
+        y: 499
+        width: 15
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5694c61ce84125f20800000000000000
+      internalID: 3409810471235897701
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: carrot_mature_20
+      rect:
+        serializedVersion: 2
+        x: 1149
+        y: 485
+        width: 42
+        height: 43
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 00cdef3027efae990800000000000000
+      internalID: -7355787275709522944
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: carrot_mature_21
+      rect:
+        serializedVersion: 2
+        x: 1185
+        y: 499
+        width: 22
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3aa169968d54854e0800000000000000
+      internalID: -1992766039324747101
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: carrot_mature_22
+      rect:
+        serializedVersion: 2
+        x: 1204
+        y: 503
+        width: 11
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2133d87927888ed00800000000000000
+      internalID: 1002200942840197906
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: carrot_mature_23
+      rect:
+        serializedVersion: 2
+        x: 24
+        y: 309
+        width: 104
+        height: 123
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fdf65eb663177e130800000000000000
+      internalID: 3595967306031001567
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: carrot_mature_24
+      rect:
+        serializedVersion: 2
+        x: 74
+        y: 432
+        width: 18
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3da3b63a693ae21f0800000000000000
+      internalID: -1067736194258093357
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: carrot_mature_25
+      rect:
+        serializedVersion: 2
+        x: 1119
+        y: 391
+        width: 118
+        height: 68
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d344129c1ce956710800000000000000
+      internalID: 1685928190660396093
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: carrot_mature_26
+      rect:
+        serializedVersion: 2
+        x: 1143
+        y: 423
+        width: 14
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f5fb59708521bf270800000000000000
+      internalID: 8285236108771835743
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: carrot_mature_27
+      rect:
+        serializedVersion: 2
+        x: 22
+        y: 417
+        width: 11
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e7c11da9255b1ffb0800000000000000
+      internalID: -4615708776688706434
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: carrot_mature_28
+      rect:
+        serializedVersion: 2
+        x: 1147
+        y: 226
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a2d7eaf293a2ff4f0800000000000000
+      internalID: -792868584292451030
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: carrot_mature_29
+      rect:
+        serializedVersion: 2
+        x: 533
+        y: 167
+        width: 148
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e2952439f866b6af0800000000000000
+      internalID: -402114974882571986
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      carrot_mature_0: 6707294208209636606
+      carrot_mature_1: -5976127592360019778
+      carrot_mature_10: 7970336356770528790
+      carrot_mature_11: 7674363018669834159
+      carrot_mature_12: 3876613043749877322
+      carrot_mature_13: 8932806386328196053
+      carrot_mature_14: 2553188839803928632
+      carrot_mature_15: -6728738190833750448
+      carrot_mature_16: -7530246503194147872
+      carrot_mature_17: -8072892027938372975
+      carrot_mature_18: 4495185988296517012
+      carrot_mature_19: 3409810471235897701
+      carrot_mature_2: -393269330808599583
+      carrot_mature_20: -7355787275709522944
+      carrot_mature_21: -1992766039324747101
+      carrot_mature_22: 1002200942840197906
+      carrot_mature_23: 3595967306031001567
+      carrot_mature_24: -1067736194258093357
+      carrot_mature_25: 1685928190660396093
+      carrot_mature_26: 8285236108771835743
+      carrot_mature_27: -4615708776688706434
+      carrot_mature_28: -792868584292451030
+      carrot_mature_29: -402114974882571986
+      carrot_mature_3: 1545315310494042329
+      carrot_mature_4: -6556764513406122054
+      carrot_mature_5: 822843268177298556
+      carrot_mature_6: 9210180509145235157
+      carrot_mature_7: -8488066644624069020
+      carrot_mature_8: 2344218834405711320
+      carrot_mature_9: -8721691720137071242
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
