@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { BookOpen, LogOut, Menu } from 'lucide-react'
-import { Link, NavLink } from 'react-router-dom'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 import { Brand } from '@/components/common'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetTitle, SheetContent, SheetTrigger } from '@/components/ui/sheet'
@@ -20,10 +20,22 @@ export default function Shell({
 }) {
   const [open, setOpen] = useState(false)
   const name = user.fullName || user.username
+  const { pathname } = useLocation()
   const links = navigation[user.role]
     .filter((path) => allowed(user, path))
     .map((path) => (
-      <NavLink key={path} to={path} end onClick={() => setOpen(false)}>
+      <NavLink
+        key={path}
+        to={path}
+        className={
+          path === '/market/listings' &&
+          ['/market/cart', '/market/offers', '/market/trades'].includes(pathname)
+            ? 'active'
+            : undefined
+        }
+        end
+        onClick={() => setOpen(false)}
+      >
         {pages[path][0]}
       </NavLink>
     ))
@@ -34,7 +46,13 @@ export default function Shell({
     </NavLink>
   )
   const logout = (
-    <Button variant="ghost" size="icon-lg" title="Đăng xuất" aria-label="Đăng xuất" onClick={onLogout}>
+    <Button
+      variant="ghost"
+      size="icon-lg"
+      title="Đăng xuất"
+      aria-label="Đăng xuất"
+      onClick={onLogout}
+    >
       <LogOut />
     </Button>
   )
@@ -73,7 +91,9 @@ export default function Shell({
             {guide}
             {demo && <small className="mobile-demo">Demo</small>}
             <div className="profile">
-              <span className="avatar">{demo && user.role === 'admin' ? 'QT' : initials(name)}</span>
+              <span className="avatar">
+                {demo && user.role === 'admin' ? 'QT' : initials(name)}
+              </span>
               <div>
                 <strong>{name}</strong>
                 <small>

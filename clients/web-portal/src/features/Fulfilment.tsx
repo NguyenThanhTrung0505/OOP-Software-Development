@@ -4,23 +4,29 @@ import { Heading, Modal, Photo, SearchInput } from '@/components/common'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import type { Role } from '@/app/access'
-import { product, pickup } from '@/mock/farm'
+import { coins, when } from './market/model'
 import {
+  orderCost,
+  orderQuantity,
+  released,
   actions,
+  validCode,
   displayStatus,
   statusLabels,
   type Action,
   type ChangeOrder,
   type Order,
 } from '@/mock/orders'
-import { OrderBadge } from './Orders'
+import { OrderBadge, description, destination } from './Orders'
 
 type Props = { role: Role; change: ChangeOrder }
 export function Fulfilment({ orders, role, change }: Props & { orders: Order[] }) {
   const admin = role === 'admin'
   const [query, search] = useState('')
   const [status, filter] = useState('')
-  const [id, select] = useState(admin ? 'CR-025' : 'CR-024')
+  const [id, select] = useState(
+    orders.find((o) => o.createdAt && o.status === 'pending')?.id ?? (admin ? 'CR-025' : 'CR-024'),
+  )
   const [mobile, open] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
   const matching = orders.filter(
@@ -39,7 +45,7 @@ export function Fulfilment({ orders, role, change }: Props & { orders: Order[] }
         sub={
           admin
             ? 'Kiểm tra thông tin trước khi duyệt yêu cầu đổi thưởng.'
-            : 'Kiểm tra các yêu cầu đã duyệt và bàn giao nông sản.'
+            : 'Duyệt yêu cầu và bàn giao nông sản từ vườn được phân công.'
         }
       >
         <SearchInput value={query} onChange={search} placeholder="Tìm theo mã đơn" />
@@ -89,12 +95,12 @@ export function Fulfilment({ orders, role, change }: Props & { orders: Order[] }
             >
               <Photo image={o.crop.image} name={o.crop.name} />
               <span>
-                <strong>{product(o.crop)}</strong>
+                <strong>{description(o)}</strong>
                 <small>
                   {o.id} &nbsp;·&nbsp; {o.owner}
                 </small>
               </span>
-              <span>{o.crop.cost} Cronks</span>
+              <span>{coins(orderCost(o))}</span>
               <OrderBadge order={o} />
               <ChevronRight />
             </button>
@@ -128,10 +134,14 @@ function Detail({ role, order: o, change }: Props & { order: Order }) {
     o.status === 'pending'
       ? [
           'Cấp 12 · Đủ cấp độ yêu cầu',
-          'Đã giữ đủ ' + o.crop.cost + ' Cronks',
-          'Kho đã giữ 1 phần từ lô ' + o.crop.id,
+          'Đã giữ đủ ' + coins(orderCost(o)),
+          'Kho đã giữ ' + orderQuantity(o) + ' phần từ lô ' + o.crop.id,
         ]
-      : ['Đã duyệt yêu cầu', 'Đã giữ một phần trong kho', 'Đã xác nhận điểm nhận']
+      : [
+          'Đã duyệt yêu cầu',
+          'Đã giữ ' + orderQuantity(o) + ' phần trong kho',
+          'Đã xác nhận điểm nhận',
+        ]
   const title =
     prompt === 'reject'
       ? 'Từ chối đơn'
@@ -149,9 +159,21 @@ function Detail({ role, order: o, change }: Props & { order: Order }) {
       <dl>
         {[
           ['Người chơi', o.owner],
-          ['Sản phẩm', product(o.crop)],
-          ['Điểm đã giữ', o.crop.cost + ' Cronks'],
-          ['Điểm nhận', pickup],
+          ['Sản phẩm', description(o)],
+          ['Ngày yêu cầu', o.createdAt ? when(o.createdAt) : undefined],
+          [
+            released(o)
+              ? 'Điểm đã hoàn'
+              : o.status === 'delivered'
+                ? 'Điểm đã dùng'
+                : 'Điểm đã giữ',
+            coins(orderCost(o)),
+          ],
+          ['Người nhận', o.recipient?.name],
+          ['Số điện thoại', o.recipient?.phone],
+          ['Điểm nhận', destination(o)],
+          ['Ghi chú', o.recipient?.note],
+          ['Phản hồi', o.feedback ? 'Người chơi đã xác nhận nhận hàng' : undefined],
           ['Mã vận đơn', o.tracking],
         ].map(
           ([label, value]) =>
@@ -214,7 +236,7 @@ function Detail({ role, order: o, change }: Props & { order: Order }) {
       {prompt && (
         <Modal
           title={title + ' · ' + o.id}
-          sub={product(o.crop) + ' · ' + o.owner}
+          sub={description(o) + ' · ' + o.owner}
           onClose={() => {
             ask(undefined)
             setInput('')
@@ -223,7 +245,7 @@ function Detail({ role, order: o, change }: Props & { order: Order }) {
           <form
             onSubmit={(e) => {
               e.preventDefault()
-              change(o.id, prompt, input)
+              if (!change(o.id, prompt, input)) return
               ask(undefined)
               setInput('')
             }}
@@ -236,8 +258,16 @@ function Detail({ role, order: o, change }: Props & { order: Order }) {
                   pattern=".*\S.*"
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
-                  maxLength={150}
+                  maxLength={prompt === 'ship' ? 60 : 150}
+                  aria-invalid={prompt === 'ship' && !!input && !validCode(input)}
+                  aria-describedby={prompt === 'ship' ? 'tracking-hint' : undefined}
                 />
+                {prompt === 'ship' && (
+                  <small className="mt-2" id="tracking-hint">
+                    Mã gồm 2–60 ký tự, bắt đầu bằng chữ hoặc số. Có thể dùng dấu chấm, gạch ngang,
+                    gạch dưới và gạch chéo.
+                  </small>
+                )}
               </label>
             )}
             <div className="actions">
@@ -251,7 +281,13 @@ function Detail({ role, order: o, change }: Props & { order: Order }) {
               >
                 Quay lại
               </Button>
-              <Button disabled={prompt !== 'deliver' && !input.trim()}>Xác nhận</Button>
+              <Button
+                disabled={
+                  prompt === 'ship' ? !validCode(input) : prompt !== 'deliver' && !input.trim()
+                }
+              >
+                Xác nhận
+              </Button>
             </div>
           </form>
         </Modal>

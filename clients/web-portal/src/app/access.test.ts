@@ -1,13 +1,22 @@
 import { describe, expect, it } from 'vitest'
 import { accounts } from '@/mock/accounts'
-import { activeUser, allowed, help, home, knownPath, navigation, returnTo, type Role } from './access'
+import {
+  activeUser,
+  allowed,
+  help,
+  home,
+  knownPath,
+  navigation,
+  returnTo,
+  type Role,
+} from './access'
 
 const [player, farmer, admin] = accounts
 describe('Quyền truy cập Web', () => {
   it.each(accounts)('menu và trang mặc định đúng với $role', (u) => {
-    expect([home[u.role], help[u.role], ...navigation[u.role]].every((path) => allowed(u, path))).toBe(
-      true,
-    )
+    expect(
+      [home[u.role], help[u.role], ...navigation[u.role]].every((path) => allowed(u, path)),
+    ).toBe(true)
     expect(allowed(u, '/admin/future')).toBe(false)
   })
   it.each([
@@ -25,12 +34,18 @@ describe('Quyền truy cập Web', () => {
       expect(accounts.map((u) => allowed(u, path))).toEqual([false, false, true])
     },
   )
-  it.each(['/market', '/market/sensors', '/market/orders', '/market/rewards', '/market/listings'])(
-    'giữ riêng %s cho người chơi',
-    (path) => {
-      expect(accounts.map((u) => allowed(u, path))).toEqual([true, false, false])
-    },
-  )
+  it.each([
+    '/market',
+    '/market/sensors',
+    '/market/orders',
+    '/market/rewards',
+    '/market/listings',
+    '/market/cart',
+    '/market/offers',
+    '/market/trades',
+  ])('giữ riêng %s cho người chơi', (path) => {
+    expect(accounts.map((u) => allowed(u, path))).toEqual([true, false, false])
+  })
   it('chặn tài khoản khóa, khách, role lạ và dữ liệu không đúng dạng', () => {
     for (const value of [
       null,

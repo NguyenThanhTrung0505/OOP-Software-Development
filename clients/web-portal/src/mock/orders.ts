@@ -1,4 +1,5 @@
 import { activeUser, type Role, type User } from '@/app/access'
+import type { Recipient } from '@/features/market/model'
 import { crops, visiblePlots, type Crop } from './farm'
 
 // Temporary view model until Redemption is defined in OpenAPI.
@@ -20,6 +21,11 @@ export type Order = {
   reason?: string
   tracking?: string
   feedback?: boolean
+  recipient?: Recipient
+  quantity?: number
+  cost?: number
+  createdAt?: string
+  events?: { action: Action; at: string }[]
 }
 export function displayStatus(o: Order) {
   return o.preparing && o.status === 'approved' ? 'Đang đóng gói' : statusLabels[o.status]
@@ -57,57 +63,37 @@ export function actions(role: Role, o: Order): Action[] {
       return []
   }
 }
+export const validCode = (code: string) => /^[a-z0-9][a-z0-9._/-]{1,59}$/i.test(code.trim())
 export function transition(user: User, order: Order, action: Action, text = ''): Order {
   if (!visibleOrders([order], user).length || !actions(user.role, order).includes(action))
     throw new Error('Thao tác không được phép.')
   const value = text.trim()
   if ((action === 'ship' || action === 'reject') && !value)
     throw new Error('Vui lòng nhập thông tin bắt buộc.')
+  if (action === 'ship' && !validCode(value))
+    throw new Error('Mã vận đơn phải gồm 2–60 ký tự chữ, số, dấu chấm, gạch hoặc gạch chéo.')
+  if (action === 'cancel' && user.role === 'admin' && !value)
+    throw new Error('Cần nhập lý do hủy đơn.')
+  const events = [...(order.events ?? []), { action, at: new Date().toISOString() }]
   switch (action) {
     case 'approve':
-      return { ...order, status: 'approved' }
+      return { ...order, events, status: 'approved' }
     case 'reject':
-      return { ...order, status: 'rejected', reason: value }
+      return { ...order, events, status: 'rejected', reason: value }
     case 'prepare':
-      return { ...order, preparing: true }
+      return { ...order, events, preparing: true }
     case 'ship':
-      return { ...order, status: 'shipping', tracking: value }
+      return { ...order, events, status: 'shipping', tracking: value }
     case 'deliver':
-      return { ...order, status: 'delivered' }
+      return { ...order, events, status: 'delivered' }
     case 'cancel':
-      return { ...order, status: 'cancelled', reason: value }
+      return { ...order, events, status: 'cancelled', reason: value }
     case 'feedback':
-      return { ...order, feedback: true }
+      return { ...order, events, feedback: true }
   }
 }
-// Only fictional order scenarios are shared across role changes in the same tab.
-const storeKey = 'cronks.demo.orders.v1'
-export function readOrders(): Order[] {
-  const saved = sessionStorage.getItem(storeKey)
-  if (!saved) return seed
-  const rows: Order[] = JSON.parse(saved)
-  if (!Array.isArray(rows)) throw new Error('Dữ liệu đơn mẫu không hợp lệ.')
-  const ids = new Set<string>()
-  return rows.map((o) => {
-    const crop = crops.find((c) => c.id === o.crop?.id)
-    if (
-      !crop ||
-      typeof o.id !== 'string' ||
-      ids.has(o.id) ||
-      typeof o.owner !== 'string' ||
-      !Object.hasOwn(statusLabels, o.status) ||
-      (o.reason != null && typeof o.reason !== 'string') ||
-      (o.tracking != null && typeof o.tracking !== 'string')
-    )
-      throw new Error('Dữ liệu đơn mẫu không hợp lệ.')
-    ids.add(o.id)
-    return { ...o, crop }
-  })
-}
-export function writeOrders(rows: Order[]) {
-  sessionStorage.setItem(storeKey, JSON.stringify(rows))
-}
-export function resetOrders() {
-  sessionStorage.removeItem(storeKey)
-}
-export type ChangeOrder = (id: string, action: Action, text?: string) => void
+
+export const orderCost = (o: Order) => o.cost ?? o.crop.cost
+export const orderQuantity = (o: Order) => o.quantity ?? 1
+export const released = (o: Order) => o.status === 'rejected' || o.status === 'cancelled'
+export type ChangeOrder = (id: string, action: Action, text?: string) => boolean

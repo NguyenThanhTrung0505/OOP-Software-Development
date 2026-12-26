@@ -260,7 +260,9 @@ export function Catalog() {
               rows={tables[i].map((row) => [
                 ...row.slice(0, 4),
                 <Badge
-                  tone={row[4] === 'Chờ cập nhật' ? 'yellow' : row[4] === 'Tạm dừng' ? 'gray' : 'green'}
+                  tone={
+                    row[4] === 'Chờ cập nhật' ? 'yellow' : row[4] === 'Tạm dừng' ? 'gray' : 'green'
+                  }
                 >
                   {row[4]}
                 </Badge>,
@@ -302,15 +304,15 @@ export function Settings({ reset }: { reset: () => void }) {
         ))}
       </div>
       <Note title="Dữ liệu mô phỏng">
-        Đặt lại các đơn mẫu trong thẻ trình duyệt này cho cả ba vai trò.
+        Khôi phục chợ, giỏ hàng, số dư, tồn kho và đơn mẫu cho cả ba vai trò trong thẻ này.
       </Note>
       <Button className="mt-4" onClick={() => ask(true)}>
-        Đặt lại đơn mẫu
+        Đặt lại chợ và đơn mẫu
       </Button>
       {confirm && (
         <Modal
-          title="Đặt lại đơn mẫu?"
-          sub="Các đơn thử và thay đổi trạng thái sẽ được thay bằng bộ đơn ban đầu."
+          title="Đặt lại chợ và đơn mẫu?"
+          sub="Các giao dịch, đề nghị, giỏ hàng và đơn thử trong thẻ này sẽ bị xóa."
           onClose={() => ask(false)}
         >
           <div className="actions">
