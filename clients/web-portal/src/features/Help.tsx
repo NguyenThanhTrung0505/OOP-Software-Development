@@ -1,6 +1,13 @@
 import { useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Activity, BookOpen, ChevronRight, ClipboardList, NotebookText, Package } from 'lucide-react'
+import {
+  Activity,
+  BookOpen,
+  ChevronRight,
+  ClipboardList,
+  NotebookText,
+  Package,
+} from 'lucide-react'
 import { roleNames, type Role, type Path } from '@/app/access'
 import { Button } from '@/components/ui/button'
 import { Heading, Note, SearchInput } from '@/components/common'
@@ -37,7 +44,7 @@ const topics: Record<Role, Topic[]> = {
       ],
       [
         'Xác nhận điểm nhận hàng',
-        'Chọn Đổi quà, kiểm tra khối lượng và nơi nhận. Trong bản thử, hệ thống chỉ tạo đơn mẫu.',
+        'Chọn Đổi quà, chọn số phần rồi điền tên, điện thoại và địa chỉ nhận. Trong bản thử, hệ thống chỉ tạo đơn mẫu.',
       ],
       [
         'Theo dõi đơn',
@@ -61,6 +68,23 @@ const topics: Record<Role, Topic[]> = {
       ['Nhận hàng', 'Kiểm tra mã đơn và số lượng trước khi gửi phản hồi.'],
     ],
     sensors('/market/sensors'),
+    [
+      'Mua bán nông sản ảo',
+      '/market/listings',
+      'Chợ nông sản',
+      [
+        'Chọn người bán',
+        'Chọn người bán trên thẻ nông sản, thêm vào giỏ rồi kiểm tra số lượng và tổng điểm trước khi thanh toán.',
+      ],
+      [
+        'Đề nghị giá',
+        'Gửi một mức giá khác hoặc mở Đề nghị để phản hồi. Đề nghị đang chờ có thể rút lại.',
+      ],
+      [
+        'Đăng bán',
+        'Chọn nông sản từ kho ảo. Vào Tin của tôi để gỡ tin và nhận lại phần chưa bán. Mở Giao dịch để xem lịch sử.',
+      ],
+    ],
   ],
   farmer: [
     sensors('/dashboard/sensors'),
@@ -70,7 +94,10 @@ const topics: Record<Role, Topic[]> = {
       'Cảm biến',
       ['Chọn vườn', 'Chỉ xuất dữ liệu được phân công.'],
       ['Chọn phạm vi', 'Đặt chỉ số và thời gian.'],
-      ['Lưu tệp', 'Bấm Xuất báo cáo, chọn CSV hoặc JSON rồi tải tệp. Thời gian trong tệp theo UTC.'],
+      [
+        'Lưu tệp',
+        'Bấm Xuất báo cáo, chọn CSV hoặc JSON rồi tải tệp. Thời gian trong tệp theo UTC.',
+      ],
     ],
     [
       'Kiểm tra lịch thu hoạch',

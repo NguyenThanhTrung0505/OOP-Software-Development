@@ -1,6 +1,6 @@
 # Cronks · Web Portal
 
-OSD-5 · OSD-13 (W1–W2) và OSD-19 (W3–W4). React, TypeScript, Vite, React Router, Tailwind CSS, shadcn/ui (Button, Dialog và Sheet), biểu đồ SVG dùng d3-shape và phông Be Vietnam Pro đóng gói cục bộ.
+OSD-5 · OSD-13 (W1–W2), OSD-19 (W3–W4) và OSD-26 (W5–W6). React, TypeScript, Vite, React Router, Tailwind CSS, shadcn/ui (Button, Dialog và Sheet), biểu đồ SVG dùng d3-shape và phông Be Vietnam Pro đóng gói cục bộ.
 
 ## Kiến trúc và phạm vi Web
 
@@ -30,21 +30,21 @@ Chọn thẻ tương ứng và bấm **Đăng nhập thử**. Không nhập mậ
 | Nông dân | `nongdan@cronks.example` | Cảm biến |
 | Admin | `admin@cronks.example` | Tổng quan |
 
-Đăng xuất bằng biểu tượng ở góc trên bên phải. Chỉ mã tài khoản demo được ghi trong sessionStorage, hoặc localStorage khi chọn ghi nhớ. Đăng xuất xóa cả hai. Bộ đơn hư cấu giữ riêng trong sessionStorage của thẻ trình duyệt để thử chuyển vai trò. Các dòng thêm bằng biểu mẫu danh mục, người dùng, lô và kho chỉ tồn tại trên trang hiện tại. Tạo dòng người dùng không cấp tài khoản thật.
+Đăng xuất bằng biểu tượng ở góc trên bên phải. Mã tài khoản demo được ghi trong sessionStorage, hoặc localStorage khi chọn ghi nhớ. Đăng xuất xóa cả hai. Giỏ, kho, số dư, tin bán, đề nghị, giao dịch và đơn hư cấu được giữ riêng trong sessionStorage của thẻ trình duyệt để thử chuyển vai trò. Các dòng thêm bằng biểu mẫu danh mục, người dùng, lô và kho chỉ tồn tại trên trang hiện tại. Tạo dòng người dùng không cấp tài khoản thật.
 
 ### Kịch bản hai phút
 
 1. Dùng Người chơi xem nông trại, đổi nông sản và mở chi tiết CR-025. Nhập `/admin/users` để kiểm tra 403, trở về trang chủ và đăng xuất.
 2. Trong cùng thẻ trình duyệt, dùng Admin vào Đơn đổi thưởng, chọn CR-025 rồi bấm Duyệt đơn.
 3. Đổi sang Nông dân, tìm CR-025. Thử đóng gói và giao với mã vận đơn mẫu. Trong Cảm biến, chọn Độ ẩm đất, 1 giờ qua, phóng to và bấm Escape. Đăng xuất và thử nút Quay lại của trình duyệt.
-4. Để chạy lại từ đầu, dùng Admin → Cấu hình → Đặt lại đơn mẫu.
+4. Để chạy lại từ đầu, dùng Admin → Cấu hình → Đặt lại chợ và đơn mẫu.
 
 ## Bản đồ trang và quyền
 
 | Phạm vi | Trang |
 | --- | --- |
 | Chung | `/` về trang đầu theo phiên hoặc `/login`. Khách mở trang riêng sẽ quay lại đích nội bộ sau xác thực nếu có quyền. |
-| Người chơi | `/market`, `/market/rewards`, `/market/orders`, `/market/listings`, `/market/sensors`, `/market/help` |
+| Người chơi | `/market`, `/market/rewards`, `/market/orders`, `/market/listings`, `/market/cart`, `/market/offers`, `/market/trades`, `/market/sensors`, `/market/help` |
 | Nông dân và Admin | `/dashboard` chuyển sang `/dashboard/sensors`. Các trang chung khác là `/admin/physical-plots`, `/admin/products`, `/admin/redemptions`. |
 | Riêng Nông dân | `/dashboard/help` |
 | Riêng Admin | `/admin`, `/admin/users`, `/admin/catalog`, `/admin/settings`, `/admin/help` |
@@ -98,6 +98,24 @@ Trong chế độ Gateway, `src/features/sensors/gateway.ts` tách các giả đ
 - BE xác thực và kiểm tra quyền trên từng vườn. Xác nhận `deviceStatus` gồm `online`, `offline`, `error`, `disabled` và trạng thái chỉ số `live`, `stale`, `no_data` do máy chủ xác định. Web kiểm tra đơn vị, ID trả về, sắp xếp theo thời gian, giữ bản đầu khi trùng mốc trong một chuỗi và loại mốc ngoài phạm vi. Web kiểm tra giới hạn đo theo MQTT v1 trước khi hiển thị và xuất. Gateway cần trả một chuỗi đã xử lý theo từng vườn và chỉ số nếu có nhiều thiết bị cùng đo.
 - Cần IoT ghi số đo vào TimescaleDB và Gateway trả dữ liệu cho tài khoản được phân công. Web không kết nối trực tiếp cơ sở dữ liệu hay thiết bị. Không dùng dữ liệu mô phỏng thay cho API bị lỗi. Nếu chỉ lịch sử chưa có, vẫn xem được số đo mới nhất.
 - Để kiểm tra tích hợp, tắt mock, cấu hình URL Gateway, khởi động lại Vite và đăng nhập tài khoản thử do nhóm cấp. Đối chiếu một mốc thời gian và giá trị giữa phản hồi, biểu đồ và tệp. Thử thêm một vườn ngoài phạm vi để kiểm tra quyền phía máy chủ.
+
+## OSD-26 · Chợ, giỏ hàng và đổi quà
+
+### Thử nghiệm trong cùng một thẻ trình duyệt
+
+1. Đăng nhập thử **Người chơi → Chợ nông sản**. Tìm theo tên cây hoặc người bán, chọn giá từ danh sách trên thẻ và thêm vào giỏ. Có thể mua từ nhiều người bán. Chỉnh số lượng, xóa dòng hoặc xác nhận thanh toán. Xem số dư, giao dịch và kho ảo trong **Đăng bán**.
+2. Đăng một tin từ kho rồi mở **Tin của tôi** để gỡ. Chỉ số lượng chưa bán được hoàn kho. Mở **Đề nghị** để thử chấp nhận hoặc từ chối đề nghị có sẵn của MoonFarm. Từ gian hàng, gửi đề nghị cho người khác rồi rút khi còn chờ. Bản thử không có người mua thứ hai trực tuyến.
+3. Chọn **Đổi nông sản → Đổi quà**, chọn số phần và bấm **Dùng thông tin mẫu**. Không nhập thông tin cá nhân thật. Số điện thoại, tên, địa chỉ và ghi chú chỉ ở bộ nhớ trang để kiểm tra luồng đổi vai trò. Tải lại trang xóa các trường này. Mã vận đơn và lý do từ chối cũng cần dùng dữ liệu giả.
+4. Ghi lại mã đơn. Đăng xuất rồi đổi sang **Admin** hoặc **Nông dân → Đơn đổi thưởng**. Tìm đơn để duyệt, nhập mã vận đơn khi bàn giao hoặc từ chối kèm lý do. Nông dân chỉ được thao tác trên lô được phân công. Theo dõi trạng thái ở tài khoản Người chơi. Phản hồi đã nhận của người chơi không thay đổi trạng thái giao. Nông dân hoặc Admin xác nhận giao xong.
+5. Thử hủy một đơn đang chờ hoặc từ chối một đơn khác. Kiểm tra điểm và số phần khả dụng đã được hoàn đúng một lần. **Admin → Cấu hình → Đặt lại chợ và đơn mẫu** khôi phục kịch bản ban đầu.
+
+### Dữ liệu mẫu và phần tích hợp
+
+- `src/features/market/model.ts` mô tả dữ liệu hiển thị và ý định từ người dùng. `src/mock/market.ts` mô phỏng xử lý một người chơi, áp dụng toàn bộ giỏ hoặc giữ nguyên khi có dòng lỗi. `src/mock/marketSession.ts` chỉ lưu bản mới sau khi kiểm tra phiên bản. Không dùng cơ chế đó để thay thế khóa, giao dịch cơ sở dữ liệu hay kiểm tra quyền trên máy chủ.
+- Mẫu dùng mức phí bán 5%, tối đa 5 phần mỗi lần đổi và các sản phẩm đổi bằng Cronks. Cần nhận phí, giá, số dư, tồn, cấp, hạn mức theo tháng và chi phí vật phẩm từ Backend. Điểm, kho, mốc đơn hiển thị trong demo chỉ có giá trị trong thẻ thử.
+- OpenAPI trên `develop` còn để `GET /market/listings`, `GET /products` và `GET /redemptions/me` ở trạng thái `tbd`. Gateway chưa có hợp đồng ghi tương ứng. Bản production giữ thông báo chờ kết nối. Khi nhóm chốt schema, sinh lại kiểu và ánh xạ phản hồi qua Gateway, không gửi số dư hoặc kết quả tính giá từ Web. Lệnh ghi cần khóa idempotency riêng cho mỗi ý định, giữ nguyên khi thử lại.
+- Nhóm cần chốt cách thanh toán giỏ nhiều người bán, đề nghị giá hai chiều, phí, hết hạn, lịch sử, thông tin giao nhận, thẩm quyền theo lô và dữ liệu hoàn điểm. Mốc đóng gói đang là chi tiết của đơn đã duyệt trong demo. SQL có `packing` nhưng API chưa xác nhận enum này. Không tự gửi trạng thái lên máy chủ.
+- Hình ảnh và tên người bán sử dụng lại dữ liệu mẫu. Màn chợ là thiết kế bổ sung theo phong cách Portal. Các màn đổi quà, theo dõi và duyệt đơn kế thừa giao diện P02–P08, A04, F10.
 
 ## Kiểm tra
 

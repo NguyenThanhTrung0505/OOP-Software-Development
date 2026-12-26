@@ -1,10 +1,13 @@
+import { Redemption } from './market/Redemption'
+import { coins, type Send } from './market/model'
+import { number } from '@/lib/utils'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Activity, CalendarDays, Camera, Coins, Gift, Plus, Store, Warehouse } from 'lucide-react'
 import { toast } from 'sonner'
 import { DataTable, Heading, Modal, Note, Photo } from '@/components/common'
 import { Button } from '@/components/ui/button'
-import { dataLabel, deviceLabel, product, pickup, type Crop } from '@/mock/farm'
+import { dataLabel, deviceLabel, product, type Crop } from '@/mock/farm'
 import { DataForm, type FormSpec, type Values } from './DataForm'
 import { ImageDraft } from './ImageDraft'
 
@@ -15,7 +18,15 @@ function Progress({ value }: { value: number }) {
     </div>
   )
 }
-export function Farm({ plots, staff = false }: { plots: Crop[]; staff?: boolean }) {
+export function Farm({
+  plots,
+  staff = false,
+  balance = 0,
+}: {
+  plots: Crop[]
+  staff?: boolean
+  balance?: number
+}) {
   const [detail, open] = useState<Crop>()
   const [adding, add] = useState(false)
   const [batches, save] = useState<Values[]>([])
@@ -55,7 +66,7 @@ export function Farm({ plots, staff = false }: { plots: Crop[]; staff?: boolean 
             {['Cây đang trồng', 'Lần thu hoạch', 'Số dư Cronks'].map((s, i) => (
               <div key={s}>
                 {s}
-                <b>{['28', '15', '2.450'][i]}</b>
+                <b>{['28', '15', number(balance)][i]}</b>
               </div>
             ))}
           </section>
@@ -123,7 +134,11 @@ export function Farm({ plots, staff = false }: { plots: Crop[]; staff?: boolean 
         />
       )}
       {detail && (
-        <Modal title={'Ảnh ô thật · ' + detail.id} sub={detail.garden} onClose={() => open(undefined)}>
+        <Modal
+          title={'Ảnh ô thật · ' + detail.id}
+          sub={detail.garden}
+          onClose={() => open(undefined)}
+        >
           <div className="inset">
             <h3>Thiết bị · {deviceLabel[detail.device]}</h3>
             <p>
@@ -160,7 +175,8 @@ function stockForm(plots: Crop[], crop?: Crop): FormSpec {
     ],
     validate: (v) => {
       const errors: Values = {}
-      if (v.expiry && v.expiry < v.date) errors.expiry = 'Hạn sử dụng không được trước ngày thu hoạch.'
+      if (v.expiry && v.expiry < v.date)
+        errors.expiry = 'Hạn sử dụng không được trước ngày thu hoạch.'
       if (v.plot && v.name && !plots.some((p) => p.id === v.plot && p.name === v.name))
         errors.plot = 'Lô cây không khớp với nông sản.'
       return errors
@@ -169,11 +185,15 @@ function stockForm(plots: Crop[], crop?: Crop): FormSpec {
 }
 export function Rewards({
   plots,
-  redeem,
+  send,
+  stockLeft,
+  balance,
   staff = false,
 }: {
   plots: Crop[]
-  redeem: (c: Crop) => void
+  send: Send
+  stockLeft: Record<string, number>
+  balance: number
   staff?: boolean
 }) {
   const [form, setForm] = useState<FormSpec>()
@@ -182,24 +202,30 @@ export function Rewards({
   return (
     <>
       {staff ? (
-        <Heading title="Kho nông sản" sub="Số phần có thể đổi không bao gồm hàng đã giữ cho các đơn.">
+        <Heading
+          title="Kho nông sản"
+          sub="Số phần có thể đổi không bao gồm hàng đã giữ cho các đơn."
+        >
           <Button onClick={() => setForm(stockForm(plots))}>
             <Plus />
             Thêm nông sản
           </Button>
         </Heading>
       ) : (
-        <Heading title="Đổi nông sản" sub="Đổi điểm Cronks trong game lấy nông sản từ vườn liên kết.">
+        <Heading
+          title="Đổi nông sản"
+          sub="Đổi điểm Cronks trong game lấy nông sản từ vườn liên kết."
+        >
           <div className="flex items-center gap-2 flex-wrap">
             <Button asChild variant="ghost">
               <Link to="/market/listings">
                 <Store />
-                Chợ vật phẩm
+                Chợ nông sản
               </Link>
             </Button>
             <span className="balance">
               <Coins />
-              2.450 Cronks
+              {coins(balance)}
             </span>
           </div>
         </Heading>
@@ -212,13 +238,19 @@ export function Rewards({
               <h2>{product(c)}</h2>
               <p>
                 Cấp {c.level} trở lên &nbsp;·&nbsp;{' '}
-                {c.available ? 'Còn ' + c.available + ' phần' : 'Hết hàng'}
+                {stockLeft[c.id] ? 'Còn ' + stockLeft[c.id] + ' phần' : 'Hết hàng'}
               </p>
               <h2 className="text-primary mt-4 mb-8">{c.cost} Cronks</h2>
               <Button
                 className="w-full"
-                disabled={!staff && !c.available}
-                onClick={() => (staff ? setForm(stockForm(plots, c)) : setSelected(c))}
+                disabled={!staff && !stockLeft[c.id]}
+                onClick={() => {
+                  if (staff) setForm(stockForm(plots, c))
+                  else {
+                    toast.dismiss('market-action')
+                    setSelected(c)
+                  }
+                }}
               >
                 {staff ? 'Cập nhật tồn kho' : 'Đổi quà'}
               </Button>
@@ -239,8 +271,8 @@ export function Rewards({
         </Note>
       ) : (
         <Note title="Quy định đổi thưởng" icon={Gift}>
-          Hệ thống kiểm tra cấp, điểm, vật phẩm và hạn mức theo tháng khi bạn gửi yêu cầu. Hệ thống giữ
-          điểm và nông sản cho đơn đang chờ duyệt.
+          Hệ thống kiểm tra cấp, điểm, vật phẩm và hạn mức theo tháng khi bạn gửi yêu cầu. Hệ thống
+          giữ điểm và nông sản cho đơn đang chờ duyệt.
         </Note>
       )}
       {form && (
@@ -254,73 +286,13 @@ export function Rewards({
         />
       )}
       {selected && (
-        <Modal
-          title="Xác nhận đổi quà"
-          sub="Đơn thử không trừ điểm hay giữ hàng thật."
-          onClose={() => setSelected(undefined)}
-        >
-          <div className="inset">
-            <h2>{product(selected)}</h2>
-            <p>
-              Cấp {selected.level} trở lên · 1 phần · {selected.cost} Cronks
-            </p>
-          </div>
-          <label>
-            Điểm nhận
-            <select>
-              <option>{pickup}</option>
-            </select>
-          </label>
-          <div className="actions">
-            <Button variant="outline" onClick={() => setSelected(undefined)}>
-              Hủy
-            </Button>
-            <Button
-              onClick={() => {
-                redeem(selected)
-                setSelected(undefined)
-              }}
-            >
-              Xác nhận
-            </Button>
-          </div>
-        </Modal>
-      )}
-    </>
-  )
-}
-
-export function Listings() {
-  const [item, setItem] = useState<string[]>()
-  const data = [
-    ['Hạt giống cà chua', 'GreenLeaf', '12', '25'],
-    ['Dâu tây ảo', 'MoonFarm', '6', '40'],
-  ]
-  return (
-    <>
-      <Heading title="Chợ vật phẩm" sub="Vật phẩm ảo trong game · Giá mẫu cho một đơn vị">
-        <Button variant="outline" asChild>
-          <Link to="/market/rewards">Đổi nông sản</Link>
-        </Button>
-      </Heading>
-      <DataTable
-        label="Tin bán vật phẩm ảo"
-        heads={['Vật phẩm', 'Người bán', 'Còn lại', 'Cronks', 'Thao tác']}
-        rows={data.map((row) => [
-          ...row,
-          <Button size="sm" onClick={() => setItem(row)}>
-            Chi tiết
-          </Button>,
-        ])}
-      />
-      {item && (
-        <Modal
-          title={item[0]}
-          sub={item[1] + ' · Còn ' + item[2] + ' · ' + item[3] + ' Cronks / đơn vị'}
-          onClose={() => setItem(undefined)}
-        >
-          <p>Chức năng mua và đăng bán đang chờ dịch vụ chợ vật phẩm.</p>
-        </Modal>
+        <Redemption
+          crop={selected}
+          available={stockLeft[selected.id]}
+          balance={balance}
+          send={send}
+          close={() => setSelected(undefined)}
+        />
       )}
     </>
   )

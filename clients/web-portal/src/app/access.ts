@@ -29,7 +29,10 @@ export const pages = {
   '/market/rewards': ['Đổi nông sản', player],
   '/market/orders': ['Đơn đổi thưởng', player],
   '/market/sensors': ['Cảm biến', player],
-  '/market/listings': ['Chợ vật phẩm', player],
+  '/market/listings': ['Chợ nông sản', player],
+  '/market/cart': ['Giỏ hàng', player],
+  '/market/offers': ['Đề nghị trao đổi', player],
+  '/market/trades': ['Lịch sử giao dịch', player],
   '/market/help': ['Hướng dẫn', player],
   '/dashboard': ['Cảm biến', staff],
   '/dashboard/sensors': ['Cảm biến', staff],
@@ -45,7 +48,7 @@ export const pages = {
 } as const
 export type Path = keyof typeof pages
 export const navigation: Record<Role, Path[]> = {
-  player: ['/market', '/market/rewards', '/market/orders', '/market/sensors'],
+  player: ['/market', '/market/listings', '/market/rewards', '/market/orders', '/market/sensors'],
   farmer: ['/dashboard/sensors', '/admin/physical-plots', '/admin/products', '/admin/redemptions'],
   admin: [
     '/admin',
@@ -58,7 +61,9 @@ export const navigation: Record<Role, Path[]> = {
 }
 export const knownPath = (path: string): path is Path => Object.hasOwn(pages, path)
 export function allowed(user: User, path: string) {
-  return activeUser(user) && knownPath(path) && (pages[path][1] as readonly Role[]).includes(user.role)
+  return (
+    activeUser(user) && knownPath(path) && (pages[path][1] as readonly Role[]).includes(user.role)
+  )
 }
 export function returnTo(raw: string | null, role: Role) {
   if (!raw || !knownPath(raw.split(/[?#]/)[0]) || /[\\\r\n]/.test(raw)) return home[role]

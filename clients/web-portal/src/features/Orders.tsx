@@ -4,7 +4,16 @@ import { Check } from 'lucide-react'
 import { Badge, Notice, DataTable, Heading, Modal } from '@/components/common'
 import { Button } from '@/components/ui/button'
 import { pickup, product } from '@/mock/farm'
-import { actions, displayStatus, type ChangeOrder, type Order } from '@/mock/orders'
+import { coins, when } from './market/model'
+import {
+  orderCost,
+  orderQuantity,
+  released,
+  actions,
+  displayStatus,
+  type ChangeOrder,
+  type Order,
+} from '@/mock/orders'
 
 export function OrderBadge({ order }: { order: Order }) {
   const tone =
@@ -17,6 +26,12 @@ export function OrderBadge({ order }: { order: Order }) {
           : 'green'
   return <Badge tone={tone}>{displayStatus(order)}</Badge>
 }
+export function destination(o: Order) {
+  return o.recipient?.address ?? (o.createdAt ? 'Thông tin mẫu đã xóa khi tải lại' : pickup)
+}
+export function description(o: Order) {
+  return product(o.crop) + (orderQuantity(o) > 1 ? ' × ' + orderQuantity(o) : '')
+}
 const steps = ['Đã gửi yêu cầu', 'Đã xác nhận', 'Đã đóng gói', 'Đang giao', 'Đã nhận']
 export function Timeline({ order }: { order: Order }) {
   if (order.status === 'rejected' || order.status === 'cancelled')
@@ -26,8 +41,14 @@ export function Timeline({ order }: { order: Order }) {
         <p>{order.reason || 'Đơn đã kết thúc.'}</p>
       </div>
     )
-  const active = { pending: 0, approved: order.preparing ? 2 : 1, shipping: 3, delivered: 5 }[
+  const active = { pending: 0, approved: order.preparing ? 2 : 1, shipping: 3, delivered: 4 }[
     order.status
+  ]
+  const at = [
+    order.createdAt,
+    ...['approve', 'prepare', 'ship', 'deliver'].map(
+      (a) => order.events?.find((e) => e.action === a)?.at,
+    ),
   ]
   return (
     <ol className="timeline">
@@ -37,10 +58,18 @@ export function Timeline({ order }: { order: Order }) {
           className={i <= active ? 'reached' : ''}
           aria-current={i === active ? 'step' : undefined}
         >
-          <span>{i < active ? <Check /> : i + 1}</span>
+          <span>{i < active || active === 4 ? <Check /> : i + 1}</span>
           <div>
             <strong>{i === 2 && active === 2 ? 'Đang đóng gói' : label}</strong>
-            <small>{i < active ? 'Hoàn tất' : i === active ? 'Hiện tại' : 'Chưa thực hiện'}</small>
+            <small>
+              {at[i]
+                ? when(at[i])
+                : i < active || active === 4
+                  ? 'Hoàn tất'
+                  : i === active
+                    ? 'Hiện tại'
+                    : 'Chưa thực hiện'}
+            </small>
           </div>
         </li>
       ))}
@@ -50,7 +79,7 @@ export function Timeline({ order }: { order: Order }) {
 
 export function MyOrders({ orders, change }: { orders: Order[]; change: ChangeOrder }) {
   const [params, setParams] = useSearchParams()
-  const id = params.get('order') ?? 'CR-022'
+  const id = params.get('order') ?? orders.find((o) => o.createdAt)?.id ?? 'CR-022'
   const [modal, setModal] = useState<'' | 'detail' | 'history' | 'rules'>('')
   const [prompt, ask] = useState<'' | 'cancel' | 'feedback'>('')
   const match = orders.find((o) => o.id === id)
@@ -62,9 +91,11 @@ export function MyOrders({ orders, change }: { orders: Order[]; change: ChangeOr
     )
   const order = match ?? orders[0]
   const delivered = orders.filter((o) => o.status === 'delivered').length
-  const processing = orders.filter((o) => ['pending', 'approved', 'shipping'].includes(o.status)).length
+  const processing = orders.filter((o) =>
+    ['pending', 'approved', 'shipping'].includes(o.status),
+  ).length
   const close = () => setModal('')
-  const rows = orders.map((o) => [o.id, product(o.crop), o.crop.cost, <OrderBadge order={o} />])
+  const rows = orders.map((o) => [o.id, description(o), orderCost(o), <OrderBadge order={o} />])
   const buttons = order && (
     <>
       {order.feedback && <p>Đã ghi nhận phản hồi nhận hàng.</p>}
@@ -103,11 +134,14 @@ export function MyOrders({ orders, change }: { orders: Order[]; change: ChangeOr
             <OrderBadge order={order} />
           </div>
           <p>
-            {product(order.crop)} &nbsp;/&nbsp; {order.crop.cost} Cronks
+            {description(order)} &nbsp;/&nbsp; {coins(orderCost(order))}
           </p>
           <Timeline order={order} />
           <div className="between">
-            <p className="text-sm">Điểm nhận: {pickup} &nbsp;·&nbsp; Ngày giao dự kiến: Chưa cập nhật</p>
+            <p className="text-sm wrap-anywhere">
+              Điểm nhận: {destination(order)}{' '}
+              {order.tracking && <strong> · Mã vận đơn: {order.tracking}</strong>}
+            </p>
             {buttons}
           </div>
         </section>
@@ -118,7 +152,7 @@ export function MyOrders({ orders, change }: { orders: Order[]; change: ChangeOr
         heads={['Mã đơn', 'Nông sản', 'Ngày yêu cầu', 'Cronks', 'Trạng thái', 'Chi tiết']}
         rows={orders.map((o, i) => [
           ...rows[i].slice(0, 2),
-          'Chưa cập nhật',
+          o.createdAt ? when(o.createdAt) : 'Chưa cập nhật',
           ...rows[i].slice(2),
           <Button
             variant="outline"
@@ -143,8 +177,8 @@ export function MyOrders({ orders, change }: { orders: Order[]; change: ChangeOr
       {modal === 'rules' && (
         <Modal title="Điều khoản đổi thưởng" onClose={close}>
           <p>
-            Hệ thống kiểm tra cấp, số dư, vật phẩm, hạn mức và tồn khả dụng. Bạn chỉ có thể hủy khi đơn
-            còn chờ duyệt.
+            Hệ thống kiểm tra cấp, số dư, vật phẩm, hạn mức và tồn khả dụng. Bạn chỉ có thể hủy khi
+            đơn còn chờ duyệt.
           </p>
         </Modal>
       )}
@@ -161,6 +195,9 @@ export function MyOrders({ orders, change }: { orders: Order[]; change: ChangeOr
             rows={rows}
           />
           <div className="actions">
+            <Button variant="ghost" asChild>
+              <Link to="/market/trades">Giao dịch tại chợ</Link>
+            </Button>
             <Button variant="outline" onClick={close}>
               Đóng
             </Button>
@@ -174,14 +211,23 @@ export function MyOrders({ orders, change }: { orders: Order[]; change: ChangeOr
           sub="Thông tin đơn đổi và các trạng thái giao nhận."
           onClose={close}
         >
-          <div className="inset">
+          <div className="inset wrap-anywhere">
             <div className="between">
               <h2>#{order.id}</h2>
               <OrderBadge order={order} />
             </div>
-            <h3 className="my-3">{product(order.crop)}</h3>
-            <p>Điểm đã giữ: {order.crop.cost} Cronks</p>
-            <p>Điểm nhận: {pickup}</p>
+            <h3 className="my-3">{description(order)}</h3>
+            <p>
+              {released(order) ? 'Đã hoàn' : order.status === 'delivered' ? 'Đã dùng' : 'Đã giữ'}:{' '}
+              {coins(orderCost(order))}
+            </p>
+            <p>Điểm nhận: {destination(order)}</p>
+            {order.recipient && (
+              <p>
+                {order.recipient.name} · {order.recipient.phone}
+              </p>
+            )}
+            {order.recipient?.note && <p>Ghi chú: {order.recipient.note}</p>}
             {order.tracking && <p>Mã vận đơn: {order.tracking}</p>}
           </div>
           <Timeline order={order} />
@@ -206,7 +252,7 @@ export function MyOrders({ orders, change }: { orders: Order[]; change: ChangeOr
           onClose={() => ask('')}
         >
           <h3 className="inset">
-            {product(order.crop)} &nbsp;/&nbsp; {order.crop.cost} Cronks
+            {description(order)} &nbsp;/&nbsp; {coins(orderCost(order))}
           </h3>
           <div className="actions">
             <Button variant="outline" onClick={() => ask('')}>
@@ -214,7 +260,7 @@ export function MyOrders({ orders, change }: { orders: Order[]; change: ChangeOr
             </Button>
             <Button
               onClick={() => {
-                change(order.id, prompt)
+                if (!change(order.id, prompt)) return
                 ask('')
                 close()
               }}
