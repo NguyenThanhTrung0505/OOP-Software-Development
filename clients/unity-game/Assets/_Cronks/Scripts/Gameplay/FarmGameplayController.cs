@@ -29,6 +29,7 @@ namespace Cronks.Gameplay
         public bool IsRequestPending { get; private set; }
         public bool LastActionFailed { get; private set; }
         public string LastErrorCode { get; private set; }
+        public bool IsOffline { get; private set; } // OSD-18: lần đồng bộ nền gần nhất thất bại
         public string LastStatusMessage { get; private set; } = "Chạm một ô đất để xem chi tiết và canh tác.";
 
         public int PlayerLevel { get; private set; } = 1;
@@ -246,6 +247,34 @@ namespace Cronks.Gameplay
             LastStatusMessage = $"IoT vườn thật -> {label}";
             NotifyStateChanged();
         }
+
+        /// <summary>OSD-18: áp dụng tiến trình vừa tải từ máy chủ.</summary>
+        public async Task ApplySyncedPlotsAsync(List<VirtualPlotDto> plots)
+        {
+            IsOffline = false;
+            sceneBinder.ApplyPlotsToViews(plots);
+            await RefreshInventorySummaryAsync();
+            NotifyStateChanged();
+        }
+
+        /// <summary>OSD-18: báo kết quả đồng bộ nền lên thanh trạng thái.</summary>
+        public void ReportSync(string message, bool failed)
+        {
+            IsOffline = failed;
+            if (IsRequestPending) return;
+            LastActionFailed = failed;
+            LastErrorCode = null;
+            LastStatusMessage = message;
+            NotifyStateChanged();
+        }
+
+        /// <summary>OSD-18: tên cây theo máy chủ, chế độ Mock dùng tên mặc định.</summary>
+        public string CropName(int cropId, string fallback) =>
+            (sceneBinder != null ? sceneBinder.FarmService as ApiFarmActionService : null)
+                ?.GetCropName(cropId) ?? fallback;
+
+        /// <summary>OSD-18: vẽ lại UI sau khi có số đo IoT mới.</summary>
+        public void RefreshViews() => NotifyStateChanged();
 
         private void NotifyStateChanged()
         {

@@ -32,6 +32,8 @@ namespace Cronks.Data
         public string measured_at;       // ISO 8601 UTC, ví dụ: "2026-12-30T14:00:00Z"
         public DataAvailability availability;
         public AlertLevel alert_level;   // None / Warn / Critical
+        public bool alert_unknown;       // true khi nguồn dữ liệu không đánh giá ngưỡng (OSD-18)
+        public bool simulated;           // Số đo từ thiết bị giả lập, UI phải gắn nhãn (OSD-18)
     }
 
     /// <summary>

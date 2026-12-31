@@ -111,6 +111,25 @@ Implemented features (using `MockFarmActionService` behind `IFarmActionService` 
 3. Click **`Slot #0`** (`IoT-Linked`, Carrot Batch #01) or **`Slot #2`** (Normal mode) to test `plant`, `water`, `harvest`, `clear`, `IoT OK / WARN / CRIT / STALE / NO_DATA`, `+1 / +10 / +30 Ticks`, and **`Replay Last Key`** (idempotency).
 4. Click the **AI Merchant NPC** above the dirt path to open the recommendation/tip dialog.
 
+## OSD-18 - Progress Sync & Realtime IoT on Plots
+
+- `FarmServiceFactory` picks the data source from `Resources/ApiConfig`: `Gateway` uses `ApiFarmActionService` (real API), `Mock` keeps the in-memory `MockFarmActionService`.
+- The server owns the progress: `plant`, `water`, `harvest` and `clear` are saved through `/game/actions/*`, then `/game/state` is reloaded. `FarmRealtimeSync` also reloads it every 30 seconds.
+- Every IoT-linked plot shows air temperature, air humidity and the last measured time (local time), refreshed every 15 seconds. Grey text means `stale`, `no_data` or offline; `*` marks a simulated device.
+- When the connection drops, the last readings stay visible as stale and syncing resumes automatically.
+
+- A new account gets 6 empty plots and starter seeds on its first `/game/state` call.
+
+Limitations: `/game/progress` and `link-iot` are not implemented on the backend, so only plots linked in the database show IoT data. `/iot/plots/{id}/latest` does not return an alert level, so the panel shows "Chưa đánh giá".
+
+To test, run this at the repository root, then play from `LoginScene` with `player_dev` / `Cronks@123`:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\dev-osd18.ps1
+```
+
+Set `Environment` to `Mock` in `Resources/ApiConfig` to play without a backend.
+
 ## Getting Started
 
 1. Open Unity Hub.

@@ -619,6 +619,56 @@ paths:
                 "403":
                     $ref: "#/components/responses/Forbidden"
 
+    /game/actions/water-crop:
+        post:
+            tags: [Game]
+            summary: Tưới cây đang lớn hoặc đã chín
+            description: Gửi lại cùng idempotencyKey sẽ trả lại kết quả đã lưu thay vì lặp thao tác.
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/HarvestCropRequest"
+            responses:
+                "200":
+                    description: Đã thực hiện hoặc trả lại kết quả của lần gọi trước
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/CoreActionEnvelope"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+
+    /game/actions/clear-crop:
+        post:
+            tags: [Game]
+            summary: Dọn cây héo, đưa ô về trống
+            description: Gửi lại cùng idempotencyKey sẽ trả lại kết quả đã lưu thay vì lặp thao tác.
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/HarvestCropRequest"
+            responses:
+                "200":
+                    description: Đã thực hiện hoặc trả lại kết quả của lần gọi trước
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/CoreActionEnvelope"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+
     # ===================== CATALOG =====================
     /catalog/crops:
         get:

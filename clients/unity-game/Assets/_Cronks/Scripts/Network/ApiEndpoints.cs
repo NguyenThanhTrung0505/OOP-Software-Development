@@ -20,6 +20,8 @@ namespace Cronks.Network
         public const string GameProgress = "/game/progress";
         public const string PlantCrop = "/game/actions/plant-crop";
         public const string HarvestCrop = "/game/actions/harvest-crop";
+        public const string WaterCrop = "/game/actions/water-crop";
+        public const string ClearCrop = "/game/actions/clear-crop";
 
         public const string Crops = "/catalog/crops";
         public const string Quests = "/quests";

@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c9cb3a0bbf4564a499257d9109ac7251, type: 3}
   m_Name: ApiConfig
   m_EditorClassIdentifier: Cronks.Runtime::Cronks.Network.ApiConfig
-  environment: 0
+  environment: 1
   mockUrl: http://localhost:4010
   gatewayUrl: http://localhost:3000/api/v1
   timeoutSeconds: 15

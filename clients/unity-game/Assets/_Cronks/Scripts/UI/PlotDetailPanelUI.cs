@@ -293,8 +293,8 @@ namespace Cronks.UI
             _harvestBtn.interactable = canHarvest;
             _clearBtn.interactable = canClear;
 
-            CronksUiFactory.SetButtonLabel(_plantCarrotBtn, $"Gieo Cà rốt ({gameplayController.CarrotSeeds})");
-            CronksUiFactory.SetButtonLabel(_plantTomatoBtn, $"Gieo Cà chua ({gameplayController.TomatoSeeds})");
+            CronksUiFactory.SetButtonLabel(_plantCarrotBtn, $"Gieo {gameplayController.CropName(1, "Cà rốt")} ({gameplayController.CarrotSeeds})");
+            CronksUiFactory.SetButtonLabel(_plantTomatoBtn, $"Gieo {gameplayController.CropName(2, "Cà chua")} ({gameplayController.TomatoSeeds})");
 
             // Khối 2: Dữ liệu IoT thật tách biệt
             if (!isLinked)
@@ -325,7 +325,7 @@ namespace Cronks.UI
             AlertLevel worstAlert = AlertLevel.None;
             if (phys.readings != null && phys.readings.Count > 0)
             {
-                overallAvail = phys.readings[0].availability;
+                overallAvail = PlotIotLabel.Overall(phys.readings);
                 foreach (var r in phys.readings)
                 {
                     if (r.alert_level > worstAlert) worstAlert = r.alert_level;
@@ -340,9 +340,10 @@ namespace Cronks.UI
                         ? new Color(0.30f, 0.23f, 0.08f, 1f)
                         : new Color(0.10f, 0.16f, 0.24f, 1f);
 
+            bool alertUnknown = phys.readings != null && phys.readings.Exists(r => r.alert_unknown);
             _iotAvailabilityText.text =
                 $"Ô thật: {phys.plot_name}\n" +
-                $"Trạng thái: {CronksErrorMapper.ToVietnameseAvailability(overallAvail)}  |  Cảnh báo: {CronksErrorMapper.ToVietnameseAlert(worstAlert)}";
+                $"Trạng thái: {CronksErrorMapper.ToVietnameseAvailability(overallAvail)}  |  Cảnh báo: {(alertUnknown ? "Chưa đánh giá" : CronksErrorMapper.ToVietnameseAlert(worstAlert))}";
 
             var sb = new StringBuilder();
             if (phys.readings == null || phys.readings.Count == 0)
@@ -357,8 +358,8 @@ namespace Cronks.UI
                     // Contract §9 & GDD §12: Không điền 0 giả khi has_value == false
                     string valDisplay = r.has_value ? $"{r.value:0.#} {r.unit}" : "— (chưa có số đo)";
                     string timeDisplay = string.IsNullOrEmpty(r.measured_at) ? "—" : r.measured_at;
-                    string alertTag = r.alert_level == AlertLevel.None ? "OK" : r.alert_level.ToApiString().ToUpperInvariant();
-                    sb.AppendLine($"• {metricLabel}: {valDisplay} [{alertTag}]");
+                    string alertTag = r.alert_unknown ? "—" : r.alert_level == AlertLevel.None ? "OK" : r.alert_level.ToApiString().ToUpperInvariant();
+                    sb.AppendLine($"• {metricLabel}: {valDisplay} [{alertTag}]{(r.simulated ? " (giả lập)" : string.Empty)}");
                     sb.AppendLine($"  Đo lúc (UTC): {timeDisplay} | {r.availability.ToApiString()}");
                 }
             }
