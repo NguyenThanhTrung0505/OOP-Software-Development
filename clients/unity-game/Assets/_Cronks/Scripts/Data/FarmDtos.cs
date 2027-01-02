@@ -32,6 +32,8 @@ namespace Cronks.Data
         public string measured_at;       // ISO 8601 UTC, ví dụ: "2026-12-30T14:00:00Z"
         public DataAvailability availability;
         public AlertLevel alert_level;   // None / Warn / Critical
+        public bool alert_unknown;       // true khi nguồn dữ liệu không đánh giá ngưỡng (OSD-18)
+        public bool simulated;           // Số đo từ thiết bị giả lập, UI phải gắn nhãn (OSD-18)
     }
 
     /// <summary>
@@ -46,6 +48,14 @@ namespace Cronks.Data
         public string image_url;         // nullable theo Contract §14
         public string image_updated_at;  // ISO 8601 UTC, độc lập với measured_at của sensor
         public List<SensorReadingDto> readings = new List<SensorReadingDto>();
+    }
+
+    /// <summary>OSD-18: ô thật mà người chơi có thể kết nối.</summary>
+    [Serializable]
+    public class LinkablePlotDto
+    {
+        public string physical_plot_id;
+        public string name;
     }
 
     /// <summary>

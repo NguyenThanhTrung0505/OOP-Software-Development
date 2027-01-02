@@ -13,6 +13,7 @@ export const validate = (schema) => (req, res, next) => {
             body: req.body,
             query: req.query,
             params: req.params,
+            headers: req.headers,
         });
         if (parsed.body !== undefined) req.body = parsed.body;
         if (parsed.query !== undefined) override(req, "query", parsed.query);

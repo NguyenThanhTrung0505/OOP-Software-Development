@@ -7,6 +7,17 @@ const toCursor = (code) => Buffer.from(code).toString("base64url");
 const fromCursor = (cursor) => (cursor ? Buffer.from(cursor, "base64url").toString() : "");
 const utc = (iso) => new Date(iso).toISOString();
 
+/** Mức cảnh báo của một số đo. Thiếu ngưỡng thì null, không coi là bình thường. */
+export function alertLevel(value, t) {
+    if (!t) return null;
+    if (value >= t.okMin && value <= t.okMax) return "ok";
+    // Ban đêm ánh sáng bằng 0 là bình thường, số đo không phân biệt được với thiếu sáng.
+    if (t.metric === "light" && value < t.okMin) return null;
+    // Cây không khai báo khoảng warn thì không đủ căn cứ để báo critical.
+    if (t.warnMin === null || (value >= t.warnMin && value <= t.warnMax)) return "warn";
+    return "critical";
+}
+
 export function createIotService(repo, { plotIdKind, exportMaxRows }) {
     /** Đổi {plotId} trên đường dẫn thành ô thật và kiểm tra quyền xem của người gọi. */
     async function resolvePlot(user, plotId) {
@@ -39,22 +50,27 @@ export function createIotService(repo, { plotIdKind, exportMaxRows }) {
 
         async latest(user, plotId) {
             const { plot, ids } = await resolvePlot(user, plotId);
-            const [staleAfter, declared, latest] = await Promise.all([
+            const [staleAfter, declared, latest, thresholds] = await Promise.all([
                 repo.staleAfterSec(),
                 repo.declaredMetrics(plot.id),
                 repo.latest(plot.id),
+                repo.thresholds(plot.id),
             ]);
             const measured = new Map(latest.map((r) => [r.metric, r]));
+            const limits = new Map(thresholds.map((t) => [t.metric, t]));
             const readings = Object.keys(METRICS)
                 .filter((m) => measured.has(m) || declared.includes(m))
                 .map((metric) => {
                     const r = measured.get(metric);
+                    const availability = !r ? "no_data" : r.ageSec > staleAfter ? "stale" : "live";
                     return {
                         metric,
                         value: r?.value ?? null,
                         unit: r?.unit ?? null,
                         measuredAt: r?.measuredAt ?? null,
-                        availability: !r ? "no_data" : r.ageSec > staleAfter ? "stale" : "live",
+                        availability,
+                        alertLevel:
+                            availability === "live" ? alertLevel(r.value, limits.get(metric)) : null,
                         simulated: r?.simulated ?? false,
                     };
                 });

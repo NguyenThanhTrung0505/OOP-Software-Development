@@ -12,6 +12,10 @@ const AuthRepository = {
         }).first();
     },
 
+    findUserByUsername: async (username, tx = db) => {
+        return tx.orm.cronks_core.User.whereUnique({ username }).first();
+    },
+
     checkUser: async (email, username, tx = db) => {
         return await tx.orm.cronks_core.User.whereUnique({
             email,

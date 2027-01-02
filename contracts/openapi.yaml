@@ -523,6 +523,7 @@ paths:
             tags: [Game]
             summary: Lấy snapshot cài đặt/tutorial/vị trí (KHÔNG chứa coin, kho, cây)
             x-status: baseline
+            description: Chưa lưu lần nào thì trả `version = 0` và `data = {}`.
             responses:
                 "200":
                     description: Snapshot hiện tại
@@ -536,6 +537,9 @@ paths:
             tags: [Game]
             summary: Ghi snapshot, chống ghi đè bằng version
             x-status: baseline
+            description: |
+                `data` được gộp theo khoá cấp một: khoá có trong body thì thay, khoá khác giữ nguyên.
+                Web ghi vào `webPortal`, Unity ghi vào `unityGame`. Lần lưu đầu tiên gửi `version = 0`.
             requestBody:
                 required: true
                 content:
@@ -593,6 +597,8 @@ paths:
                     $ref: "#/components/responses/Unauthorized"
                 "403":
                     $ref: "#/components/responses/Forbidden"
+                "422":
+                    $ref: "#/components/responses/BusinessRule"
 
     /game/actions/harvest-crop:
         post:
@@ -608,6 +614,56 @@ paths:
             responses:
                 "200":
                     description: Đã thu hoạch hoặc trả lại kết quả của lần gọi trước
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/CoreActionEnvelope"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+
+    /game/actions/water-crop:
+        post:
+            tags: [Game]
+            summary: Tưới cây đang lớn hoặc đã chín
+            description: Gửi lại cùng idempotencyKey sẽ trả lại kết quả đã lưu thay vì lặp thao tác.
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/HarvestCropRequest"
+            responses:
+                "200":
+                    description: Đã thực hiện hoặc trả lại kết quả của lần gọi trước
+                    content:
+                        application/json:
+                            schema:
+                                $ref: "#/components/schemas/CoreActionEnvelope"
+                "400":
+                    $ref: "#/components/responses/BadRequest"
+                "401":
+                    $ref: "#/components/responses/Unauthorized"
+                "403":
+                    $ref: "#/components/responses/Forbidden"
+
+    /game/actions/clear-crop:
+        post:
+            tags: [Game]
+            summary: Dọn cây héo, đưa ô về trống
+            description: Gửi lại cùng idempotencyKey sẽ trả lại kết quả đã lưu thay vì lặp thao tác.
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: "#/components/schemas/HarvestCropRequest"
+            responses:
+                "200":
+                    description: Đã thực hiện hoặc trả lại kết quả của lần gọi trước
                     content:
                         application/json:
                             schema:
@@ -752,6 +808,9 @@ paths:
             tags: [IoT]
             summary: Kết nối ô ảo (phải empty) với ô thật
             x-status: baseline
+            description: |
+                Ô đã nối đúng ô thật đó thì trả 200 và không đổi gì, nên gửi lại luôn an toàn.
+                Sau khi nối, chỉ gieo được giống trùng `currentCropId` của ô thật (nếu có lô đang trồng).
             parameters:
                 - $ref: "#/components/parameters/PlotId"
                 - $ref: "#/components/parameters/IdempotencyKey"
@@ -2227,6 +2286,15 @@ components:
                 availability:
                     type: string
                     enum: [live, stale, no_data]
+                alertLevel:
+                    type: string
+                    nullable: true
+                    enum: [ok, warn, critical, null]
+                    x-status: proposed
+                    description: |
+                        So với `sensor_thresholds` của giống đang trồng ở ô thật. null khi chưa đánh giá được:
+                        số đo không live, ô không có lô đang trồng hoặc giống đó không có ngưỡng cho chỉ số này.
+                        Ánh sáng dưới ngưỡng cũng là null vì không phân biệt được với ban đêm.
                 simulated:
                     type: boolean
                     description: Số đo từ thiết bị giả lập, giao diện phải gắn nhãn

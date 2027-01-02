@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 
 export async function createFixture(db) {
     const tag = randomUUID().slice(0, 8).toUpperCase();
-    const ids = { users: [], plots: [], devices: [] };
+    const ids = { users: [], plots: [], devices: [], crops: [] };
     let n = 0;
     const one = async (sql, params) => (await db.query(sql, params)).rows[0];
 
@@ -47,6 +47,31 @@ export async function createFixture(db) {
             );
             return row.id;
         },
+        /** Lô đang trồng một giống mới, kèm ngưỡng [metric, okMin, okMax, warnMin, warnMax]. */
+        async batch(plot, thresholds) {
+            const code = `t_${tag}_${(n += 1)}`;
+            const crop = await one(
+                `INSERT INTO cronks_core.crop_catalog
+                   (code, name, growth_minutes, water_interval_min, yield_min, yield_max, seed_price, base_sell_price)
+                 VALUES ($1, 'Cây test', 10, 5, 1, 2, 1, 1) RETURNING id`,
+                [code],
+            );
+            ids.crops.push(crop.id);
+            for (const t of thresholds) {
+                await db.query(
+                    `INSERT INTO cronks_core.sensor_thresholds
+                       (crop_id, metric, unit, ok_min, ok_max, warn_min, warn_max)
+                     VALUES ($1, $2, '-', $3, $4, $5, $6)`,
+                    [crop.id, ...t],
+                );
+            }
+            await db.query(
+                `INSERT INTO cronks_core.crop_batches
+                   (physical_plot_id, crop_id, batch_code, planting_date, status)
+                 VALUES ($1, $2, $3, now(), 'growing')`,
+                [plot.id, crop.id, code],
+            );
+        },
         reading: (device, metric, time, value, unit = "C", quality = "good") =>
             db.query(
                 `INSERT INTO cronks_iot.sensor_readings
@@ -71,6 +96,8 @@ export async function createFixture(db) {
             ]);
             await db.query("DELETE FROM cronks_core.users WHERE id = ANY($1)", [ids.users]);
             await db.query("DELETE FROM cronks_core.iot_devices WHERE id = ANY($1)", [ids.devices]);
+            await db.query("DELETE FROM cronks_core.crop_batches WHERE crop_id = ANY($1)", [ids.crops]);
+            await db.query("DELETE FROM cronks_core.crop_catalog WHERE id = ANY($1)", [ids.crops]);
             await db.query("DELETE FROM cronks_core.physical_plots WHERE id = ANY($1)", [ids.plots]);
         },
     };
