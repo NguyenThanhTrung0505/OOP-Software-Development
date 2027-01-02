@@ -1,25 +1,60 @@
 \addvspace {10\p@ }
 \addvspace {10\p@ }
 \addvspace {10\p@ }
-\contentsline {figure}{\numberline {3.1}{\ignorespaces Sơ đồ ngữ cảnh (Context diagram)}}{20}{figure.caption.5}%
-\contentsline {figure}{\numberline {3.2}{\ignorespaces Sơ đồ Use Case tổng quát hệ thống Cronks}}{25}{figure.caption.6}%
-\contentsline {figure}{\numberline {3.3}{\ignorespaces Luồng màn hình trò chơi}}{26}{figure.caption.7}%
-\contentsline {figure}{\numberline {3.4}{\ignorespaces Luồng màn hình cổng thông tin web}}{26}{figure.caption.8}%
-\contentsline {figure}{\numberline {3.5}{\ignorespaces Entity Relationship Diagrams Chen's notation}}{27}{figure.caption.9}%
+\contentsline {figure}{\numberline {3.1}{\ignorespaces Biểu đồ ngữ cảnh (DFD mức 0) của hệ thống Cronks Platform}}{22}{figure.caption.5}%
+\contentsline {figure}{\numberline {3.2}{\ignorespaces Sơ đồ Use Case tổng quát hệ thống Cronks}}{28}{figure.caption.6}%
+\contentsline {figure}{\numberline {3.3}{\ignorespaces Luồng màn hình trò chơi}}{29}{figure.caption.7}%
+\contentsline {figure}{\numberline {3.4}{\ignorespaces Xác thực và điều hướng theo vai trò trên Web}}{30}{figure.3.4}%
+\contentsline {figure}{\numberline {3.5}{\ignorespaces Luồng người chơi từ nông trại đến chợ và đơn đổi thưởng}}{30}{figure.3.5}%
+\contentsline {figure}{\numberline {3.6}{\ignorespaces Luồng nông dân từ giám sát vườn đến bàn giao nông sản}}{31}{figure.3.6}%
+\contentsline {figure}{\numberline {3.7}{\ignorespaces Luồng quản trị viên và các màn hình dùng chung với nông dân}}{31}{figure.3.7}%
+\contentsline {figure}{\numberline {3.8}{\ignorespaces Entity Relationship Diagrams Chen's notation}}{34}{figure.caption.12}%
+\contentsline {figure}{\numberline {3.9}{\ignorespaces Các trạng thái đơn dùng chung giữa W15, W16, W21 và W22}}{35}{figure.3.9}%
+\contentsline {figure}{\numberline {3.10}{\ignorespaces W01. Đăng nhập bằng tài khoản Cronks}}{36}{figure.3.10}%
+\contentsline {figure}{\numberline {3.11}{\ignorespaces W02. Đăng nhập bằng Google}}{37}{figure.3.11}%
+\contentsline {figure}{\numberline {3.12}{\ignorespaces W03. Đăng ký và xác minh email}}{38}{figure.3.12}%
+\contentsline {figure}{\numberline {3.13}{\ignorespaces W04. Khôi phục mật khẩu bằng OTP}}{39}{figure.3.13}%
+\contentsline {figure}{\numberline {3.14}{\ignorespaces W05. Hướng dẫn và kết thúc phiên}}{40}{figure.3.14}%
+\contentsline {figure}{\numberline {3.15}{\ignorespaces W06. Từ chối truy cập và đường dẫn sai}}{41}{figure.3.15}%
+\contentsline {figure}{\numberline {3.16}{\ignorespaces W07. Nông trại của tôi}}{42}{figure.3.16}%
+\contentsline {figure}{\numberline {3.17}{\ignorespaces W08. Cảm biến của vườn liên kết}}{43}{figure.3.17}%
+\contentsline {figure}{\numberline {3.18}{\ignorespaces W09. Tìm nông sản ảo và chọn người bán}}{44}{figure.3.18}%
+\contentsline {figure}{\numberline {3.19}{\ignorespaces W10. Đăng bán và gỡ tin}}{45}{figure.3.19}%
+\contentsline {figure}{\numberline {3.20}{\ignorespaces W11. Giỏ hàng và xác nhận mua}}{46}{figure.3.20}%
+\contentsline {figure}{\numberline {3.21}{\ignorespaces W12. Đề nghị trao đổi}}{47}{figure.3.21}%
+\contentsline {figure}{\numberline {3.22}{\ignorespaces W13. Lịch sử giao dịch}}{48}{figure.3.22}%
+\contentsline {figure}{\numberline {3.23}{\ignorespaces W14. Chọn nông sản thật}}{49}{figure.3.23}%
+\contentsline {figure}{\numberline {3.24}{\ignorespaces W15. Gửi yêu cầu đổi nông sản}}{50}{figure.3.24}%
+\contentsline {figure}{\numberline {3.25}{\ignorespaces W16. Theo dõi và hủy đơn đổi thưởng}}{51}{figure.3.25}%
+\contentsline {figure}{\numberline {3.26}{\ignorespaces W17. Giám sát cảm biến theo vườn}}{52}{figure.3.26}%
+\contentsline {figure}{\numberline {3.27}{\ignorespaces W18. Xuất báo cáo cảm biến}}{53}{figure.3.27}%
+\contentsline {figure}{\numberline {3.28}{\ignorespaces W19. Quản lý khu trồng và lô cây}}{54}{figure.3.28}%
+\contentsline {figure}{\numberline {3.29}{\ignorespaces W20. Quản lý kho nông sản thật}}{55}{figure.3.29}%
+\contentsline {figure}{\numberline {3.30}{\ignorespaces W21. Duyệt, từ chối và hủy đơn}}{56}{figure.3.30}%
+\contentsline {figure}{\numberline {3.31}{\ignorespaces W22. Đóng gói và xác nhận giao hàng}}{57}{figure.3.31}%
+\contentsline {figure}{\numberline {3.32}{\ignorespaces W23. Tổng quan hoạt động}}{58}{figure.3.32}%
+\contentsline {figure}{\numberline {3.33}{\ignorespaces W24. Quản lý tài khoản và vai trò}}{59}{figure.3.33}%
+\contentsline {figure}{\numberline {3.34}{\ignorespaces W25. Danh mục dùng chung}}{60}{figure.3.34}%
+\contentsline {figure}{\numberline {3.35}{\ignorespaces W26. Quy tắc và cấu hình hệ thống}}{61}{figure.3.35}%
+\contentsline {figure}{\numberline {3.36}{\ignorespaces W27. Hồ sơ và thông báo cá nhân}}{62}{figure.3.36}%
+\contentsline {figure}{\numberline {3.37}{\ignorespaces W28. Thiết bị và nhật ký theo ô đất}}{63}{figure.3.37}%
+\contentsline {figure}{\numberline {3.38}{\ignorespaces W29. Điều chỉnh điểm người chơi}}{64}{figure.3.38}%
 \addvspace {10\p@ }
-\contentsline {figure}{\numberline {4.1}{\ignorespaces Kiến trúc hệ thống}}{33}{figure.caption.10}%
-\contentsline {figure}{\numberline {4.2}{\ignorespaces Cơ sở dữ liệu}}{35}{figure.caption.11}%
-\contentsline {figure}{\numberline {4.3}{\ignorespaces Các lớp xử lý đăng nhập}}{36}{figure.caption.12}%
-\contentsline {figure}{\numberline {4.4}{\ignorespaces Sơ đồ tuần tự chức năng đăng nhập}}{37}{figure.caption.13}%
-\contentsline {figure}{\numberline {4.5}{\ignorespaces Các lớp xử lý lưu game và thu hoạch}}{38}{figure.caption.14}%
-\contentsline {figure}{\numberline {4.6}{\ignorespaces Sơ đồ tuần tự lưu game và thu hoạch}}{39}{figure.caption.15}%
-\contentsline {figure}{\numberline {4.7}{\ignorespaces Các thành phần xử lý dữ liệu IoT: luồng ghi (trên) và luồng đọc (dưới)}}{40}{figure.caption.16}%
-\contentsline {figure}{\numberline {4.8}{\ignorespaces Sơ đồ tuần tự thu thập dữ liệu IoT}}{41}{figure.caption.17}%
-\contentsline {figure}{\numberline {4.9}{\ignorespaces Sơ đồ tuần tự đọc và xuất dữ liệu IoT}}{41}{figure.caption.18}%
-\contentsline {figure}{\numberline {4.10}{\ignorespaces Các lớp xử lý giao dịch trên sàn}}{42}{figure.caption.19}%
-\contentsline {figure}{\numberline {4.11}{\ignorespaces Sơ đồ tuần tự giao dịch trên sàn}}{43}{figure.caption.20}%
-\contentsline {figure}{\numberline {4.12}{\ignorespaces Các lớp xử lý quy đổi nông sản}}{43}{figure.caption.21}%
-\contentsline {figure}{\numberline {4.13}{\ignorespaces Sơ đồ tuần tự quy đổi nông sản}}{44}{figure.caption.22}%
-\contentsline {figure}{\numberline {4.14}{\ignorespaces Các lớp xử lý thương nhân AI}}{44}{figure.caption.23}%
-\contentsline {figure}{\numberline {4.15}{\ignorespaces Sơ đồ tuần tự thương nhân AI}}{45}{figure.caption.24}%
+\contentsline {figure}{\numberline {4.1}{\ignorespaces Kiến trúc hệ thống}}{71}{figure.caption.42}%
+\contentsline {figure}{\numberline {4.2}{\ignorespaces Cơ sở dữ liệu}}{73}{figure.caption.43}%
+\contentsline {figure}{\numberline {4.3}{\ignorespaces Các lớp xử lý đăng nhập}}{74}{figure.caption.44}%
+\contentsline {figure}{\numberline {4.4}{\ignorespaces Sơ đồ tuần tự chức năng đăng nhập}}{75}{figure.caption.45}%
+\contentsline {figure}{\numberline {4.5}{\ignorespaces Các lớp xử lý lưu game và thu hoạch}}{76}{figure.caption.46}%
+\contentsline {figure}{\numberline {4.6}{\ignorespaces Sơ đồ tuần tự lưu game và thu hoạch}}{77}{figure.caption.47}%
+\contentsline {figure}{\numberline {4.7}{\ignorespaces Các thành phần xử lý dữ liệu IoT: luồng ghi (trên) và luồng đọc (dưới)}}{78}{figure.caption.48}%
+\contentsline {figure}{\numberline {4.8}{\ignorespaces Sơ đồ tuần tự thu thập dữ liệu IoT}}{79}{figure.caption.49}%
+\contentsline {figure}{\numberline {4.9}{\ignorespaces Sơ đồ tuần tự đọc và xuất dữ liệu IoT}}{80}{figure.caption.50}%
+\contentsline {figure}{\numberline {4.10}{\ignorespaces Các lớp xử lý giao dịch trên sàn}}{81}{figure.caption.51}%
+\contentsline {figure}{\numberline {4.11}{\ignorespaces Sơ đồ tuần tự giao dịch trên sàn}}{81}{figure.caption.52}%
+\contentsline {figure}{\numberline {4.12}{\ignorespaces Các lớp xử lý quy đổi nông sản}}{82}{figure.caption.53}%
+\contentsline {figure}{\numberline {4.13}{\ignorespaces Sơ đồ tuần tự quy đổi nông sản}}{82}{figure.caption.54}%
+\contentsline {figure}{\numberline {4.14}{\ignorespaces Các lớp xử lý thương nhân AI}}{82}{figure.caption.55}%
+\contentsline {figure}{\numberline {4.15}{\ignorespaces Sơ đồ tuần tự thương nhân AI}}{83}{figure.caption.56}%
+\contentsline {figure}{\numberline {4.16}{\ignorespaces Các lớp xử lý vòng đời cây trồng, bảng IoT và NPC trên Unity (OSD-15)}}{83}{figure.caption.57}%
+\contentsline {figure}{\numberline {4.17}{\ignorespaces Sơ đồ tuần tự thực thi hành động canh tác có Idempotency-Key trên Unity (OSD-15)}}{85}{figure.caption.58}%
 \addvspace {10\p@ }

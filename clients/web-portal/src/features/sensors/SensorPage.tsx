@@ -58,7 +58,7 @@ const icons = {
   ec: Zap,
 }
 const simulation: Source | null =
-  import.meta.env.DEV && import.meta.env.VITE_ENABLE_MOCK === 'true'
+  import.meta.env.DEV && import.meta.env.MODE === 'demo'
     ? async (...args) => (await import('@/mock/sensors')).demoSource(...args)
     : null
 

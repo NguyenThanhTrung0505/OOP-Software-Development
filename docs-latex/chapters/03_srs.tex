@@ -1,10 +1,44 @@
 \chapter{Đặc tả Yêu cầu Phần mềm}
 \section{Tổng quan Sản phẩm}
-Hệ thống Cronks bao gồm một trò chơi di động trên nền tảng Android, một cổng thông tin web, các dịch vụ backend đặt phía sau cổng API (API gateway), một dịch vụ AI và kết nối đến nền tảng IoT bên ngoài.
+\subsection{Biểu đồ Ngữ cảnh (Context Diagram -- DFD Mức 0)}
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{images/diagrams/Cronks-ContextDiagram.png}
+    \caption{Biểu đồ ngữ cảnh (DFD mức 0) của hệ thống Cronks Platform}
+    \label{fig:context-diagram}
+\end{figure}
+\subsection{Tổng quan Hệ thống}
+\textbf{Cronks Platform} là nền tảng trò chơi nông trại tích hợp dữ liệu IoT thời gian thực và sàn giao dịch/quy đổi nông sản thật, nhằm kết nối trải nghiệm canh tác ảo trên thiết bị di động với hoạt động theo dõi lô đất canh tác thực tế.
 
-\begin{figure}[H]\centering
-\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{\begin{tikzpicture}[b/.style={draw,rounded corners,align=center,minimum width=3cm,minimum height=9mm,font=\small},>=stealth]\node[b] (p) at (0,2) {Người chơi};\node[b] (f) at (0,0) {Nông dân};\node[b] (a) at (0,-2) {Quản trị viên};\node[b] (s) at (6,0) {Nền tảng Cronks};\node[b] (i) at (12,1) {Nền tảng IoT};\node[b] (o) at (12,-1) {Giao hàng\\thực tế};\draw[->] (p) -- (s);\draw[->] (f) -- (s);\draw[->] (a) -- (s);\draw[->] (i) -- (s);\draw[->] (s) -- (o);\end{tikzpicture}}
-\caption{Sơ đồ ngữ cảnh (Context diagram)}\end{figure}
+\begin{itemize}
+\item \textbf{Môi trường vận hành (Operational Environment):}
+    \begin{itemize}
+    \item \emph{Nền tảng người dùng:} Ứng dụng trò chơi xây dựng bằng Unity (C\#) đóng gói cho thiết bị Android (\texttt{cronks-v1.0.apk}); cổng thông tin Web (Dashboard, Marketplace, Admin Panel) xây dựng bằng React/Vite, truy cập qua các trình duyệt phổ biến (Chrome, Edge, Safari).
+    \item \emph{Kết nối mạng:} Hệ thống yêu cầu kết nối Internet ổn định để xác thực, đồng bộ dữ liệu cảm biến IoT, giao dịch trên sàn và cập nhật sổ cái (không hỗ trợ đầy đủ chế độ ngoại tuyến cho các tác vụ có giao dịch).
+    \item \emph{Hạ tầng triển khai:} Toàn bộ dịch vụ được đóng gói bằng Docker Compose trên máy chủ VPS Linux (hỗ trợ HTTPS/TLS qua reverse proxy và/hoặc Cloudflare Tunnel khi demo), sử dụng một cơ sở dữ liệu PostgreSQL 15+ thống nhất tích hợp extension TimescaleDB (gồm hai schema \texttt{cronks\_core} và \texttt{cronks\_iot}), Redis và Mosquitto (MQTT broker).
+    \end{itemize}
+
+\item \textbf{Đối tượng người dùng dự kiến (Anticipated Users):}
+    \begin{itemize}
+    \item \emph{Người dùng nội bộ / vận hành:} Quản trị viên (\textbf{Admin}) và Nông dân/Chủ nông trại (\textbf{Farmer}).
+    \item \emph{Người dùng bên ngoài:} Người chơi (\textbf{Player}) tham gia nông trại ảo, giao dịch trên Marketplace và quy đổi nông sản thật.
+    \end{itemize}
+
+\item \textbf{Ràng buộc và giả định (Constraints \& Assumptions):}
+    \begin{itemize}
+    \item \emph{Ngôn ngữ:} Giao diện người dùng, thông báo hệ thống và tài liệu vận hành chủ yếu sử dụng tiếng Việt.
+    \item \emph{Tuân thủ và bảo mật:} Tuân thủ các quy định về bảo vệ dữ liệu cá nhân và an toàn thông tin tại Việt Nam; mọi truy cập phải xác thực JWT, phân quyền nghiêm ngặt theo vai trò (RBAC) và truyền tải qua kết nối mã hóa HTTPS/TLS.
+    \item \emph{Tích hợp bên ngoài:} Nhận dữ liệu cảm biến từ thiết bị/nền tảng IoT bên thứ ba qua giao thức MQTT hoặc WebSocket; tích hợp xác thực Google OAuth và dịch vụ gửi email SMTP (mã OTP, thông báo trạng thái đơn quy đổi).
+    \item \emph{Giới hạn phạm vi (MVP):} Chưa hỗ trợ phát hành bản iOS cho trò chơi, chưa hỗ trợ thanh toán tiền thật/rút tiền mặt hay tích hợp cổng thanh toán trực tuyến trong phạm vi cốt lõi (kinh tế trong game vận hành qua sổ cái xu nội bộ \texttt{coin\_ledger}); chưa tích hợp API tự động của đơn vị vận chuyển (việc giao nông sản thật được xử lý và cập nhật trạng thái thủ công bởi Admin). Tính năng AI Merchant (FastAPI + Ollama/Qwen + ChromaDB) chỉ đóng vai trò gợi ý giống cây và định giá động tham khảo, không thay thế tư vấn nông học chuyên môn.
+    \item \emph{Giả định dữ liệu IoT:} Dữ liệu cảm biến có thể bị trễ hoặc gián đoạn; hệ thống phân biệt rõ trạng thái mất dữ liệu/cũ (\emph{stale}/\emph{no\_data}) và chỉ áp dụng cảnh báo theo ngưỡng nghiêm trọng nhất tại mỗi chu kỳ đồng bộ (\texttt{critical} ưu tiên hơn \texttt{warn} và \texttt{ok}).
+    \end{itemize}
+
+\item \textbf{Phụ thuộc (Dependencies):}
+    \begin{itemize}
+    \item Phụ thuộc vào tính ổn định và tần suất gửi dữ liệu của thiết bị/nền tảng cảm biến IoT bên thứ ba, dịch vụ Google OAuth và máy chủ email SMTP.
+    \item Phụ thuộc vào các thành phần hạ tầng đã cấu hình sẵn gồm PostgreSQL/TimescaleDB (một CSDL thống nhất), Redis (bộ nhớ đệm, khóa phân tán chống trùng lặp giao dịch đổi quà và tác vụ nền), Mosquitto MQTT broker và mô hình ngôn ngữ/Vector DB phục vụ dịch vụ AI Merchant.
+    \end{itemize}
+\end{itemize}
 
 \section{Yêu cầu Người dùng}
 \subsection{Tác nhân (Actors)}
@@ -84,17 +118,19 @@ UC-38 & Ingest Sensor Data & IoT Platform & Tiếp nhận, kiểm tra hợp lệ
     \label{fig:usecase-cronks}
 \end{figure}
 
+\clearpage
 \section{Yêu cầu Chức năng}
 \subsection{Tổng quan về chức năng hệ thống}
-\subsubsection {Luồng màn hình của Trình quản lý ứng dụng web}
+\noindent Từ nông trại trong trò chơi, người chơi có thể kiểm tra ô đất, hỏi thương nhân AI,
+giao dịch hoặc đổi nông sản. Trên Web, mỗi vai trò có một trang đầu và phạm vi dữ liệu riêng.
+Các sơ đồ ở mục~\ref{sec:web-flows} thể hiện những lối đi này. Bảng ở mục~\ref{sec:web-descriptions}
+dẫn đến ảnh và mô tả chi tiết trong mục~\ref{sec:web-layouts}.
 \begin{figure}[H]\centering
 \resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{\begin{tikzpicture}[b/.style={draw,rounded corners,align=center,minimum width=3cm,minimum height=9mm,font=\small},>=stealth]\node[b] (l) at (0,0) {Đăng nhập};\node[b] (h) at (4.5,0) {Nông trại};\node[b] (v) at (9,2) {Chi tiết ô đất};\node[b] (m) at (9,0.5) {Thương nhân AI};\node[b] (k) at (9,-1) {Sàn giao dịch};\node[b] (r) at (9,-2.5) {Quy đổi};\draw[->] (l) -- (h);\draw[->] (h) -- (v);\draw[->] (h) -- (m);\draw[->] (h) -- (k);\draw[->] (h) -- (r);\end{tikzpicture}}
 \caption{Luồng màn hình trò chơi}\end{figure}
 
-\begin{figure}[H]\centering
-\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{\begin{tikzpicture}[b/.style={draw,rounded corners,align=center,minimum width=3cm,minimum height=9mm,font=\small},>=stealth]\node[b] (l) at (0,0) {Đăng nhập};\node[b] (d) at (4.5,1.5) {Bảng điều khiển\\nông dân};\node[b] (e) at (9,1.5) {Biểu đồ, xuất dữ liệu};\node[b] (k) at (4.5,0) {Sàn giao dịch};\node[b] (c) at (9,0) {Giỏ hàng, đơn hàng};\node[b] (a) at (4.5,-1.5) {Quản trị};\node[b] (u) at (9,-1.5) {Người dùng, cấu hình,\\phê duyệt};\draw[->] (l) -- (d);\draw[->] (d) -- (e);\draw[->] (l) -- (k);\draw[->] (k) -- (c);\draw[->] (l) -- (a);\draw[->] (a) -- (u);\end{tikzpicture}}
-\caption{Luồng màn hình cổng thông tin web}\end{figure}
-\subsubsection {Mô tả màn hình Trình quản lý ứng dụng web}
+\input{features/web-flows}
+
 \subsubsection {Entity Relationship Diagrams}
 \begin{figure}[H]
     \centering
@@ -103,7 +139,7 @@ UC-38 & Ingest Sensor Data & IoT Platform & Tiếp nhận, kiểm tra hợp lệ
     \label{fig:erd-chen}
 \end{figure}
 
-\subsection{Mô tả Màn hình}
+\subsubsection{Mô tả màn hình chung của trò chơi và Web}
 \begin{longtable}{|>{\raggedright\arraybackslash}p{4cm}|>{\raggedright\arraybackslash}p{3cm}|>{\raggedright\arraybackslash}p{8cm}|}
 \hline
 \textbf{Màn hình} & \textbf{Nền tảng} & \textbf{Mô tả} \\ \hline
@@ -117,9 +153,14 @@ Chi tiết ô đất & Game & Hiển thị nhiệt độ, độ ẩm và thời 
 Thương nhân AI & Game & Đưa ra gợi ý cây trồng và giá bán \\ \hline
 Quy đổi (Redemption) & Game, Web & Gửi yêu cầu và theo dõi trạng thái nhận nông sản thực tế \\ \hline
 Sàn giao dịch (Market) & Web & Danh sách tin đăng, giỏ hàng, đề nghị trao đổi và lịch sử \\ \hline
-Bảng điều khiển nông dân & Web & Quản lý vườn, xem biểu đồ trực tiếp và xuất dữ liệu \\ \hline
+Bảng điều khiển nông dân & Web & Quản lý vườn, xem lịch sử cảm biến và xuất dữ liệu \\ \hline
 Quản trị (Admin) & Web & Quản lý người dùng, cây trồng, quy tắc, ngưỡng cảnh báo, thiết bị và nhật ký \\ \hline
 \end{longtable}
+
+\clearpage
+\subsection{Ứng dụng Web (Web Application)}
+\label{sec:web-layouts}
+\input{features/web-layouts}
 
 \subsection{Phân quyền Màn hình}
 \begin{longtable}{|>{\raggedright\arraybackslash}p{5cm}|>{\raggedright\arraybackslash}p{2.5cm}|>{\raggedright\arraybackslash}p{2.5cm}|>{\raggedright\arraybackslash}p{2.5cm}|}
@@ -129,6 +170,9 @@ Quản trị (Admin) & Web & Quản lý người dùng, cây trồng, quy tắc,
 \hline
 \textbf{Màn hình} & \textbf{Người chơi} & \textbf{Nông dân} & \textbf{Quản trị viên} \\ \hline
 \endhead
+Hướng dẫn và đăng xuất trên Web & X & X & X \\ \hline
+Cảm biến trên Web & Ô liên kết & Ô phụ trách & Mọi ô \\ \hline
+Khu trồng, kho và xuất số đo & & Theo vườn & Toàn hệ thống \\ \hline
 Nông trại, chi tiết ô đất, thương nhân AI & X & & \\ \hline
 Sàn giao dịch (Market) & X & & \\ \hline
 Gửi yêu cầu quy đổi & X & & \\ \hline
@@ -152,6 +196,7 @@ Phát hiện dữ liệu lỗi thời & Gắn cờ cảnh báo cho các ô đấ
 Ghi nhật ký kiểm toán & Lưu vết toàn bộ thao tác nông trại, quy đổi nông sản và cấu hình quản trị. \\ \hline
 \end{longtable}
 
+\clearpage
 \subsection{Đặc tả Chi tiết Chức năng}
 \subsubsection{Xác thực (Authentication)}
 \begin{longtable}{|>{\raggedright\arraybackslash}p{3.5cm}|>{\raggedright\arraybackslash}p{11.5cm}|}
@@ -166,7 +211,7 @@ Tác nhân kích hoạt & Người dùng gửi thông tin đăng nhập \\ \hlin
 Xử lý & Xác minh tài khoản, cấp mã JWT và áp dụng vai trò tương ứng. \\ \hline
 Kết quả & Đăng nhập thành công với tài khoản hợp lệ; ngược lại hiển thị thông báo MSG01. \\ \hline
 \end{longtable}
-\todo{Chèn ảnh màn hình khi giao diện hoàn thành}
+\noindent\textit{Xem bố cục Web tại Hình~\ref{fig:w01} đến Hình~\ref{fig:w04}.}
 
 \subsubsection{Chu trình canh tác}
 \begin{longtable}{|>{\raggedright\arraybackslash}p{3.5cm}|>{\raggedright\arraybackslash}p{11.5cm}|}
@@ -197,8 +242,9 @@ Quyền xem & Người chơi có ô ảo liên kết với ô đất thật; nô
 Xử lý & Hiển thị giá trị mới nhất của từng chỉ số kèm đơn vị, thời điểm đo (UTC) và biểu đồ lịch sử theo phút, 15 phút hoặc giờ. Nhiều thiết bị cùng đo một chỉ số thì lấy lần đo mới nhất. \\ \hline
 Kết quả & Mỗi chỉ số có một trạng thái: \texttt{live} (mới), \texttt{stale} (quá ngưỡng thời gian cấu hình, mặc định 600 giây, hiển thị MSG03) hoặc \texttt{no\_data} (chưa từng có số đo, không thay bằng 0). Số đo từ thiết bị giả lập được đánh dấu riêng. \\ \hline
 \end{longtable}
-\todo{Chèn ảnh màn hình khi giao diện hoàn thành}
+\noindent\textit{Xem bố cục Web tại Hình~\ref{fig:w08} và Hình~\ref{fig:w17}.}
 
+\clearpage
 \subsubsection{Xuất dữ liệu}
 \begin{longtable}{|>{\raggedright\arraybackslash}p{3.5cm}|>{\raggedright\arraybackslash}p{11.5cm}|}
 \hline
@@ -213,7 +259,7 @@ Quyền xuất & Nông dân chỉ xuất được ô mình phụ trách; quản 
 Xử lý & Tạo tệp CSV hoặc JSON chứa số đo gốc, thời gian theo UTC. Tệp CSV mở được bằng Excel với tiếng Việt và vô hiệu hóa nội dung có dạng công thức. \\ \hline
 Kết quả & Tệp được tải xuống. Khoảng thời gian không có dữ liệu thì hiển thị MSG04; vượt quá 100.000 số đo thì yêu cầu thu hẹp phạm vi, không cắt bớt dữ liệu. \\ \hline
 \end{longtable}
-\todo{Chèn ảnh màn hình khi giao diện hoàn thành}
+\noindent\textit{Xem bố cục Web tại Hình~\ref{fig:w18}.}
 
 \subsubsection{Sàn giao dịch và trao đổi}
 \begin{longtable}{|>{\raggedright\arraybackslash}p{3.5cm}|>{\raggedright\arraybackslash}p{11.5cm}|}
@@ -228,7 +274,7 @@ Tác nhân kích hoạt & Người chơi tạo tin đăng bán hoặc đề ngh�
 Xử lý & Kiểm tra quyền sở hữu và số lượng vật phẩm, sau đó ghi nhận giao dịch. \\ \hline
 Kết quả & Vật phẩm được chuyển giao nguyên tử (atomic); nếu không đủ số lượng thì hiển thị MSG05. \\ \hline
 \end{longtable}
-\todo{Chèn ảnh màn hình khi giao diện hoàn thành}
+\noindent\textit{Xem bố cục Web tại Hình~\ref{fig:w09} đến Hình~\ref{fig:w13}.}
 
 \subsubsection{Quy đổi nông sản}
 \begin{longtable}{|>{\raggedright\arraybackslash}p{3.5cm}|>{\raggedright\arraybackslash}p{11.5cm}|}
@@ -240,11 +286,12 @@ Kết quả & Vật phẩm được chuyển giao nguyên tử (atomic); nếu k
 \endhead
 Mã chức năng & F-06 \\ \hline
 Tác nhân kích hoạt & Người chơi gửi yêu cầu nhận nông sản thực tế \\ \hline
-Xử lý & Khóa tồn kho, khấu trừ vật phẩm và tạo đơn chờ duyệt; quản trị viên phê duyệt hoặc từ chối. \\ \hline
-Kết quả & Các đơn bị từ chối sẽ được hoàn lại vật phẩm đã trừ. \\ \hline
+Xử lý & Giữ tồn kho, khấu trừ điểm hoặc vật phẩm và tạo đơn chờ duyệt. Nông dân phụ trách hoặc quản trị viên duyệt hay từ chối đơn. \\ \hline
+Kết quả & Khi đơn bị từ chối hoặc hủy hợp lệ, hệ thống hoàn phần đã trừ và giải phóng tồn giữ đúng một lần. \\ \hline
 \end{longtable}
-\todo{Chèn ảnh màn hình khi giao diện hoàn thành}
+\noindent\textit{Xem bố cục Web tại Hình~\ref{fig:w14} đến Hình~\ref{fig:w16}, Hình~\ref{fig:w21} và Hình~\ref{fig:w22}.}
 
+\clearpage
 \subsubsection{Thương nhân AI}
 \begin{longtable}{|>{\raggedright\arraybackslash}p{3.5cm}|>{\raggedright\arraybackslash}p{11.5cm}|}
 \hline
@@ -273,7 +320,7 @@ Tác nhân kích hoạt & Quản trị viên chỉnh sửa cấu hình hệ th�
 Xử lý & Kiểm tra tính hợp lệ và lưu thay đổi về người dùng, cây trồng, quy tắc, ngưỡng cảnh báo và thiết bị. \\ \hline
 Kết quả & Mọi thay đổi đều được ghi lại trong nhật ký kiểm toán (audit log). \\ \hline
 \end{longtable}
-\todo{Chèn ảnh màn hình khi giao diện hoàn thành}
+\noindent\textit{Xem bố cục Web tại Hình~\ref{fig:w23} đến Hình~\ref{fig:w26}.}
 
 \section{Yêu cầu Phi Chức năng}
 \subsection{Giao tiếp Bên ngoài (External Interfaces)}

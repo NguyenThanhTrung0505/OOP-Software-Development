@@ -1,0 +1,222 @@
+% OSD-53. Các mã W được dùng chung cho luồng, bảng mô tả và bố cục.
+\medskip
+\noindent\textbf{Dữ liệu dùng chung giữa trò chơi và Web}
+
+\noindent Người chơi mở Web bằng tài khoản Cronks để theo dõi vườn và sử dụng
+thành quả trong trò chơi. Các màn hình sau dùng thông tin do máy chủ xác nhận.
+Đường dẫn API trong bảng tính từ \texttt{/api/v1}.
+
+\begingroup
+\small
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.28}
+\noindent\begin{tabular}{|>{\raggedright\arraybackslash}p{3.0cm}|
+  >{\raggedright\arraybackslash}p{4.6cm}|>{\raggedright\arraybackslash}p{7.55cm}|}
+\hline
+\rowcolor{HeaderBg}\textbf{Phạm vi} & \textbf{Nguồn đối chiếu} & \textbf{Yêu cầu trên Web} \\ \hline
+Tài khoản\par W01--W06 & \texttt{/auth/login}\par\texttt{/auth/me} &
+Đọc vai trò và trạng thái của hồ sơ đang đăng nhập. Kiểm tra lại quyền khi chuyển trang và khi truy cập từng đối tượng (BR-01). \\ \hline
+Tiến độ và kho ảo\par W07, W09--W13 & \texttt{/game/state}\par\texttt{/game/inventory} &
+Đối chiếu tiến độ và vật phẩm với dữ liệu đã đồng bộ từ trò chơi. Khi đăng bán, lượng đem giữ không được vượt lượng sở hữu (BR-03). \\ \hline
+Ô đất liên kết\par W08, W17--W19 & UC-09, UC-10, UC-25 và UC-38 &
+Trò chơi liên kết ô ảo với ô thật. Web truy vấn bằng mã ô thật, tách tiến độ cây ảo khỏi số đo IoT. Số đo đến muộn chỉ bổ sung lịch sử (BR-07). \\ \hline
+Chợ và đổi quà\par W09--W16, W21, W22 & \texttt{/market/listings}\par\texttt{/products}\par\texttt{/redemptions/me} &
+Cả ba API danh sách còn ở mức dự thảo (\texttt{tbd}). Trước khi ghi giao dịch thật cần thống nhất hợp đồng tạo, duyệt, hủy và hoàn trả (BR-04 đến BR-06). \\ \hline
+Nhật ký\par W24--W26, W28, W29 & UC-29, UC-35 &
+Lưu vết thao tác quản trị và quy đổi theo BR-08. Giới hạn quyền đọc theo phạm vi phụ trách. \\ \hline
+\end{tabular}
+\endgroup
+
+\clearpage
+\begingroup
+\definecolor{WebPine}{HTML}{115644}
+\definecolor{WebLeaf}{HTML}{E6F4ED}
+\definecolor{WebInk}{HTML}{213E4A}
+\definecolor{WebLine}{HTML}{ACBFC2}
+\setlength{\parindent}{0pt}
+\captionsetup{hypcap=false}
+\setlength{\parskip}{5pt}
+\newenvironment{webflow}[1]{%
+  \def\webtitle{#1}\par\smallskip\centering
+  \begin{tikzpicture}[x=4.20cm,y=1.44cm,>=stealth,
+    box/.style={text width=3.43cm,align=center,font=\small,inner sep=3pt,
+      minimum height=11.3mm,rounded corners=3pt,draw=WebLine,text=WebInk},
+    start/.style={box,fill=WebPine,draw=WebPine,text=white},
+    endpt/.style={box,fill=WebLeaf,draw=WebPine},
+    pathw/.style={draw=WebPine,->,line width=.75pt,rounded corners=2pt},
+    proposal/.style={box,draw=WebPine,dashed}]}{%
+  \end{tikzpicture}\par
+  \captionof{figure}{\webtitle}\par}
+\newcommand{\wn}[5][box]{\node[#1] (#2) at (#3,#4) {#5};}
+\newcommand{\wa}[2]{\draw[pathw] (#1) -- (#2);}
+\newcommand{\wb}[2]{\draw[pathw] (#1.east) -- ++(.07,0) |- (#2.west);}
+\newenvironment{webindex}{%
+  \par\begingroup\small\raggedright
+  \setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.16}
+  \arrayrulecolor{WebLine}\begin{tabular}{@{}>{\bfseries\color{WebPine}}p{1.22cm}%
+    >{\raggedright\arraybackslash}p{5.25cm}%
+    >{\raggedright\arraybackslash}p{\dimexpr\linewidth-6.47cm-4\tabcolsep\relax}@{}}
+  \rowcolor{HeaderBg}Mã & \textbf{Màn hình và đường dẫn} & \textbf{Mô tả màn hình}\\ \hline
+}{\end{tabular}\arrayrulecolor{black}\par\endgroup\smallskip}
+\newcommand{\webrow}[4]{\hyperref[web:page#1]{W#1} & \textbf{#2}\par{\footnotesize #3} & #4\\ \hline}
+\newcommand{\webpath}[1]{\texttt{#1}}
+\newcommand{\wremark}[2]{\par\smallskip{\small\textbf{\textcolor{WebPine}{#1.}} #2\par}}
+
+\newcommand{\webrole}[2]{\par\smallskip\phantomsection\label{sec:web-#1}%
+    {\bfseries\color{WebPine}#2\par}}
+\newcommand{\webjump}[2]{\hyperref[sec:web-#1]{\textbf{\textcolor{WebPine}{#2}}}}
+
+\subsubsection{Luồng màn hình của Trình quản lý ứng dụng web}
+\label{sec:web-flows}
+\textbf{Khách và người dùng đã đăng nhập.}
+Khi mở \webpath{/}, khách đến trang đăng nhập. Nếu đã có phiên, Web mở trang đầu
+theo vai trò. Liên kết nội bộ đã lưu chỉ được mở sau khi kiểm tra quyền.
+Các ô nét đứt là chức năng đề xuất.
+
+\begin{webflow}{Xác thực và điều hướng theo vai trò trên Web}
+  \wn[proposal]{reg}{0}{2}{W03\\Đăng ký}
+  \wn[proposal]{verify}{1}{2}{Xác minh email\\rồi về W01}
+  \wn[start]{in}{0}{1}{W01\\Đăng nhập}
+  \wn{check}{1}{1}{Kiểm tra phiên\\và quyền}
+  \wn[proposal]{google}{0}{0}{W02\\Google OAuth}
+  \wn[proposal]{forgot}{0}{-1}{W04\\Quên mật khẩu}
+  \wn[proposal]{new}{1}{-1}{OTP và mật khẩu\\mới, về W01}
+  \wn[endpt]{p}{2}{2}{Người chơi\\W07}
+  \wn[endpt]{f}{2}{1}{Nông dân\\W17}
+  \wn[endpt]{a}{2}{0}{Quản trị viên\\W23}
+  \wn{exit}{3}{1}{W05\\Đăng xuất}
+  \wn{login}{3}{0}{W01\\Đăng nhập}
+  \wn{err}{2}{-1}{W06\\Thiếu quyền (403)}
+  \wa{reg}{verify}\wa{in}{reg}\wa{in}{check}
+  \wa{in}{google}\draw[pathw] (google.east) -| (check.south);
+  \draw[pathw] (in.west) -- ++(-.055,0) |- (forgot.west);
+  \wa{forgot}{new}
+  \wb{check}{p}\wa{check}{f}\wb{check}{a}\wb{check}{err}
+  \draw[pathw] (p.east) -- ++(.07,0) |- (exit.west);
+  \wa{f}{exit}\draw[pathw] (a.east) -- ++(.07,0) |- (exit.west);
+  \wa{exit}{login}
+\end{webflow}
+\wremark{Sau khi xác thực}{Người dùng có thể xem hướng dẫn và đăng xuất (W05). Hồ sơ và thông báo (W27) được đề xuất trong menu tài khoản.}
+
+\medskip
+\textbf{Người chơi.} Trang đầu là \webpath{/market}. Mua trên chợ đưa vật phẩm vào kho ảo.
+Chỉ luồng đổi nông sản thật yêu cầu thông tin nhận hàng.
+
+\begin{webflow}{Luồng người chơi từ nông trại đến chợ và đơn đổi thưởng}
+  \wn[start]{home}{0}{1}{W07\\Nông trại}
+  \wn[endpt]{sense}{1}{2}{W08\\Cảm biến liên kết}
+  \wn{market}{1}{1}{W09\\Chợ nông sản}
+  \wn{post}{2}{2}{W10\\Đăng hoặc gỡ tin}
+  \wn{cart}{2}{1}{W11\\Giỏ hàng}
+  \wn{offer}{2}{0}{W12\\Đề nghị giá}
+  \wn[endpt]{trades}{3}{1}{W13\\Lịch sử giao dịch}
+  \wn{rewards}{1}{-1}{W14\\Đổi nông sản}
+  \wn{send}{2}{-1}{W15\\Xác nhận đổi}
+  \wn[endpt]{orders}{3}{-1}{W16\\Đơn của tôi}
+  \wb{home}{sense}\wa{home}{market}\wb{home}{rewards}
+  \wb{market}{post}\wa{market}{cart}\wb{market}{offer}
+  \wa{cart}{trades}\draw[pathw] (offer.east) -| (trades.south);
+  \wa{rewards}{send}\wa{send}{orders}
+\end{webflow}
+\wremark{Điều hướng}{Giao dịch thành công mới vào W13. Có thể mở W16 trực tiếp từ thanh điều hướng. Xem \webjump{guest}{bảng tài khoản} hoặc \webjump{player}{bảng người chơi}.}
+
+\clearpage
+\textbf{Nông dân.} Trang đầu là \webpath{/dashboard/sensors}. Đường dẫn \webpath{/dashboard}
+cũng mở trang này. Nông dân chỉ được xem số đo, kho và đơn hàng thuộc các vườn được giao.
+
+\begin{webflow}{Luồng nông dân từ giám sát vườn đến bàn giao nông sản}
+  \wn[start]{s}{0}{1}{W17\\Cảm biến}
+  \wn{choose}{1}{2}{Chọn ô, chỉ số\\và khoảng đo}
+  \wn{report}{2}{2}{W18\\Xuất báo cáo}
+  \wn[endpt]{file}{3}{2}{Tệp CSV\\hoặc JSON}
+  \wn{plot}{1}{1}{W19\\Khu trồng}
+  \wn[proposal]{dev}{2}{1}{W28\\Thiết bị và nhật ký}
+  \wn{stock}{1}{0}{W20\\Kho nông sản}
+  \wn{order}{1}{-1}{W21\\Chọn đơn}
+  \wn{pass}{2}{-1}{Đơn được duyệt}
+  \wn[endpt]{deliver}{3}{-1}{W22\\Đóng gói và giao}
+  \wn[endpt]{deny}{2}{0}{Từ chối\\và hoàn trả}
+  \wb{s}{choose}\wa{choose}{report}\wa{report}{file}
+  \wa{s}{plot}\wa{plot}{dev}\wb{s}{stock}\wb{s}{order}
+  \wa{order}{pass}\wa{pass}{deliver}\wb{order}{deny}
+\end{webflow}
+\wremark{Phạm vi}{Tiền tố \webpath{/admin} trong đường dẫn không tự cấp quyền quản trị.
+Khi đổi mã ô hoặc mã đơn trên URL, máy chủ phải kiểm tra lại quyền trên đối tượng.}
+
+\medskip
+\textbf{Quản trị viên.} Trang đầu là \webpath{/admin}. Quản trị viên xử lý vườn, kho, đơn và
+cảm biến trên toàn hệ thống. Từ Danh mục, quản trị viên có thể mở khu trồng hoặc kho.
+
+\begin{webflow}{Luồng quản trị viên và các màn hình dùng chung với nông dân}
+  \wn[start]{adm}{0}{1}{W23\\Tổng quan}
+  \wn{user}{1}{2}{W24\\Người dùng}
+  \wn[proposal]{credit}{2}{2}{W29\\Điều chỉnh điểm}
+  \wn{catalog}{1}{1}{W25\\Danh mục}
+  \wn{plots}{2}{1}{W19, W20\\Khu trồng và kho}
+  \wn[proposal]{log}{3}{1}{W28\\Thiết bị và nhật ký}
+  \wn{config}{1}{0}{W26\\Cấu hình}
+  \wn{orders}{1}{-1}{W21\\Duyệt đơn}
+  \wn[endpt]{ship}{2}{-1}{W22\\Giao hàng}
+  \wn{sensor}{1}{-2}{W17\\Cảm biến}
+  \wn[endpt]{exp}{2}{-2}{W18\\Xuất báo cáo}
+  \wb{adm}{user}\wa{user}{credit}\wa{adm}{catalog}\wa{catalog}{plots}\wa{plots}{log}
+  \draw[pathw] (credit.east) -| (log.north);
+  \wb{adm}{config}\wb{adm}{orders}\wa{orders}{ship}\wb{adm}{sensor}\wa{sensor}{exp}
+\end{webflow}
+\wremark{Phân quyền}{Quản trị viên không mua hàng thay người chơi. Chỉ quản trị viên được hủy đơn đã duyệt trước khi giao. Xem \webjump{farmer}{bảng nghiệp vụ nông dân} hoặc \webjump{admin}{bảng quản trị}.}
+
+\clearpage
+\subsubsection{Mô tả màn hình Trình quản lý ứng dụng web}
+\label{sec:web-descriptions}
+Chọn mã W để mở đặc tả và ảnh bố cục của chức năng tương ứng.
+\webrole{guest}{Khách và các chức năng dùng chung}
+\begin{webindex}
+  \webrow{01}{Đăng nhập}{\webpath{/login}}{Xác thực tài khoản, đọc vai trò và mở trang được phép.}
+  \webrow{02}{Đăng nhập bằng Google}{\webpath{/auth/callback} (đề xuất)}{Trở về từ Google, xác minh phiên với Gateway trước khi vào Web.}
+  \webrow{03}{Tạo tài khoản}{Từ W01, đề xuất}{Kiểm tra thông tin, gửi mã và xác minh email. Quay lại W01 sau khi xác minh.}
+  \webrow{04}{Quên mật khẩu}{Từ W01, đề xuất}{Nhận OTP, xác nhận mã rồi đặt mật khẩu mới. Đăng nhập lại ở W01.}
+  \webrow{05}{Hướng dẫn và đăng xuất}{Theo vai trò, từ thanh điều hướng}{Tìm trợ giúp, mở đúng chức năng hoặc kết thúc phiên.}
+  \webrow{06}{Trang lỗi}{403 và 404}{Giải thích vì sao không mở được trang và cung cấp lối về trang chủ.}
+  \webrow{27}{Hồ sơ và thông báo}{Menu tài khoản, đề xuất}{Cập nhật hồ sơ cá nhân, đọc thông báo và mở đối tượng nếu còn quyền.}
+\end{webindex}
+\webrole{player}{Người chơi}
+\begin{webindex}
+  \webrow{07}{Nông trại của tôi}{\webpath{/market}}{Xem cấp độ, số dư, tiến độ cây và các vườn thật đã liên kết.}
+  \webrow{08}{Cảm biến liên kết}{\webpath{/market/sensors}}{Chọn vườn, đọc chỉ số và xem biểu đồ theo khoảng thời gian.}
+  \webrow{09}{Chợ nông sản}{\webpath{/market/listings}}{So sánh giá từng người bán, thêm vào giỏ hoặc đề nghị giá khác.}
+  \webrow{10}{Quản lý tin bán}{W09, mục Tin của tôi}{Đăng từ kho ảo hoặc gỡ tin và nhận lại lượng chưa bán.}
+  \webrow{11}{Giỏ hàng}{\webpath{/market/cart}}{Đổi số lượng, xóa dòng và xác nhận tổng điểm trước khi mua.}
+  \webrow{12}{Đề nghị trao đổi}{\webpath{/market/offers}}{Gửi, rút, chấp nhận hoặc từ chối tùy bên tham gia và trạng thái.}
+  \webrow{13}{Lịch sử giao dịch}{\webpath{/market/trades}}{Đối chiếu lượng mua, bán và biến động điểm của chính mình.}
+  \webrow{14}{Đổi nông sản}{\webpath{/market/rewards}}{Đọc quy cách, cấp tối thiểu và số phần còn có thể đổi.}
+  \webrow{15}{Thông tin nhận hàng}{Hộp thoại Đổi quà tại W14}{Nhập số phần và nơi nhận. Chỉ sang W16 khi có mã đơn.}
+  \webrow{16}{Đơn đổi thưởng}{\webpath{/market/orders}}{Xem tiến độ, hủy khi còn chờ duyệt hoặc phản hồi khi nhận hàng.}
+\end{webindex}
+\wremark{Trợ giúp}{Người chơi có thể mở \webpath{/market/help} từ bất kỳ trang được phép nào.}
+
+\clearpage
+\webrole{farmer}{Nông dân và quản trị viên}
+\begin{webindex}
+  \webrow{17}{Cảm biến}{\webpath{/dashboard/sensors}}{Xem số đo mới nhất, lịch sử, độ mới của dữ liệu và trạng thái thiết bị từng ô.}
+  \webrow{18}{Xuất báo cáo}{Hộp thoại tại W17}{Kiểm tra vườn, khoảng đo và định dạng trước khi tải.}
+  \webrow{19}{Khu trồng}{\webpath{/admin/physical-plots}}{Tra cứu lô, theo dõi mùa vụ, thêm lô và mở cảm biến của vườn tương ứng.}
+  \webrow{20}{Kho nông sản}{\webpath{/admin/products}}{Xem quy cách, số phần khả dụng và lập phiếu cập nhật kho.}
+  \webrow{21}{Duyệt đơn đổi thưởng}{\webpath{/admin/redemptions}}{Tra theo mã, đối chiếu điều kiện, duyệt hoặc từ chối có lý do.}
+  \webrow{22}{Xử lý giao hàng}{Chi tiết đơn tại W21}{Ghi nhận đóng gói, mã vận đơn và xác nhận đã giao.}
+  \webrow{28}{Thiết bị và nhật ký}{Từ khu trồng, đề xuất}{Đối chiếu thiết bị với ô thật và truy vết thay đổi trong phạm vi quản lý.}
+\end{webindex}
+\wremark{Dữ liệu theo vai trò}{Nông dân chỉ xem vườn phụ trách và mở hướng dẫn tại \webpath{/dashboard/help}. Các màn hình W17--W22 và W28 dùng chung với quản trị viên.}
+
+\medskip
+\webrole{admin}{Chức năng riêng của quản trị viên}
+\begin{webindex}
+  \webrow{23}{Tổng quan}{\webpath{/admin}}{Chọn chỉ tiêu, đổi khoảng phân tích và kiểm tra xu hướng hoạt động.}
+  \webrow{24}{Người dùng}{\webpath{/admin/users}}{Xem tài khoản, trạng thái và quyền. Kiểm soát việc cấp và thay đổi vai trò.}
+  \webrow{25}{Danh mục}{\webpath{/admin/catalog}}{Quản lý vườn, vật phẩm và sản phẩm đổi thưởng theo mã.}
+  \webrow{26}{Cấu hình}{\webpath{/admin/settings}}{Phân biệt hạn mức đổi thưởng, ngưỡng cảm biến và tham số trò chơi.}
+  \webrow{29}{Điều chỉnh điểm}{Từ chi tiết người chơi, đề xuất}{Xác nhận chênh lệch, lý do và số dư sau điều chỉnh. Ghi nhật ký đúng một lần.}
+\end{webindex}
+\wremark{Trợ giúp}{Quản trị viên mở \webpath{/admin/help}. Hướng dẫn đưa người dùng đến chức năng được cấp quyền trong phiên hiện tại.}
+\wremark{Đối chiếu}{Đường dẫn và vai trò theo \webpath{src/app/access.ts} và \webpath{App.tsx} của Web Portal. Mã UC tham chiếu danh sách Use Case của Chương 3. Mã FE và LI dẫn tới tính năng và giới hạn của Chương 1.}
+\endgroup
+\clearpage

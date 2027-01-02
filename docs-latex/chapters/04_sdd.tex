@@ -127,21 +127,13 @@ IotRepository & latest(), history(), exportReadings() & Các câu lệnh đọc 
 \end{longtable}
 
 \subsubsection{Sơ đồ tuần tự (Sequence Diagram)}
-\begin{figure}[H]\centering
-\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{\begin{tikzpicture}[>=stealth,font=\scriptsize]
-\node[draw,minimum width=2.4cm] at (0.0,0) {MQTT broker};\draw[dashed] (0.0,-.3) -- (0.0,-6.5);
-\node[draw,minimum width=2.4cm] at (4.2,0) {iot-service};\draw[dashed] (4.2,-.3) -- (4.2,-6.5);
-\node[draw,minimum width=2.4cm] at (8.4,0) {Redis};\draw[dashed] (8.4,-.3) -- (8.4,-6.5);
-\node[draw,minimum width=2.4cm] at (12.6,0) {TimescaleDB};\draw[dashed] (12.6,-.3) -- (12.6,-6.5);
-\draw[->] (0.0,-0.9) -- node[above]{1. telemetry (QoS 1)} (4.2,-0.9);
-\draw[->] (4.2,-1.6) -- ++(0.5,0) -- ++(0,-0.3) node[midway,right]{2. kiểm tra thông điệp} -- ++(-0.5,0);
-\draw[->] (4.2,-2.5) -- node[above]{3. msg\_id đã xử lý?} (8.4,-2.5);
-\draw[->] (4.2,-3.3) -- node[above]{4. BEGIN, tra thiết bị và ô thật} (12.6,-3.3);
-\draw[->] (4.2,-4.1) -- node[above]{5. ghi readings, latest, errors; COMMIT} (12.6,-4.1);
-\draw[->] (4.2,-4.9) -- node[above]{6. đánh dấu msg\_id (có TTL)} (8.4,-4.9);
-\draw[->] (4.2,-5.7) -- node[above]{7. PUBACK} (0.0,-5.7);
-\end{tikzpicture}}
-\caption{Sơ đồ tuần tự thu thập dữ liệu IoT}\end{figure}
+Hình~\ref{fig:seq-iot-ingest} mô tả quá trình nhận một thông điệp số đo, từ thiết bị qua MQTT broker đến TimescaleDB. Worker chỉ gửi PUBACK khi thông điệp đã được xử lý xong; nếu mất kết nối hoặc worker dừng giữa chừng, broker sẽ gửi lại.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth, height=0.75\textheight, keepaspectratio]{images/diagrams/Cronks-IotIngestSequence.png}
+    \caption{Sơ đồ tuần tự thu thập dữ liệu IoT}
+    \label{fig:seq-iot-ingest}
+\end{figure}
 \begin{figure}[H]\centering
 \resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{\begin{tikzpicture}[>=stealth,font=\scriptsize]
 \node[draw,minimum width=2.4cm] at (0.0,0) {Unity / Web};\draw[dashed] (0.0,-.3) -- (0.0,-5.7);

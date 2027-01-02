@@ -556,6 +556,12 @@
     width: min(78%, 458px);
     min-height: 685px;
   }
+  .login-box.login-live {
+    min-height: auto;
+  }
+  .login-live form {
+    margin-top: 30px;
+  }
   .login-box .brand {
     font-size: 32px;
     margin-bottom: 32px;

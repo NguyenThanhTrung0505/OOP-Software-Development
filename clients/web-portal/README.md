@@ -1,6 +1,6 @@
 # Cronks · Web Portal
 
-OSD-5 · OSD-13 (W1–W2), OSD-19 (W3–W4) và OSD-26 (W5–W6). React, TypeScript, Vite, React Router, Tailwind CSS, shadcn/ui (Button, Dialog và Sheet), biểu đồ SVG dùng d3-shape và phông Be Vietnam Pro đóng gói cục bộ.
+OSD-5 · OSD-13 (W1–W2), OSD-19 (W3–W4), OSD-26 (W5–W6) và OSD-71 (kết nối Web). React, TypeScript, Vite, React Router, Tailwind CSS, shadcn/ui (Button, Dialog và Sheet), biểu đồ SVG dùng d3-shape và phông Be Vietnam Pro đóng gói cục bộ.
 
 ## Kiến trúc và phạm vi Web
 
@@ -10,17 +10,37 @@ Cronks kết hợp trò chơi nông trại Unity, quản lý vườn thật và 
 - Theo [thiết kế IoT của nhóm](../../services/iot-service/docs/mqtt-contract.md), thiết bị gửi gói tin MQTT cho Mosquitto. Worker IoT cần kiểm tra và ghi số đo vào PostgreSQL/TimescaleDB. Dashboard lấy kết quả qua Gateway. Web không đăng ký topic MQTT hoặc giữ thông tin truy cập thiết bị.
 - Redis và cơ sở dữ liệu phục vụ các dịch vụ phía máy chủ. Web không cần cài driver DB, Redis, MQTT hoặc gọi trực tiếp dịch vụ AI. Bản thử Web chạy độc lập.
 
-## Chạy bản thử
+## OSD-71 · Đăng nhập và dữ liệu người chơi
 
-Dùng Node.js 22.13+ hoặc 24 LTS và npm. Các lệnh đầu tiên chạy từ gốc repository.
+Dùng Node.js 22.13+ hoặc 24 LTS. Khởi động Gateway, Core và cơ sở dữ liệu theo cấu hình của nhóm. Từ gốc dự án chạy các lệnh sau.
 
 ```sh
 cd clients/web-portal
 npm ci
-VITE_ENABLE_MOCK=true npm run dev
+npm run dev
 ```
 
-Với shell không hỗ trợ gán biến như trên, sao chép `.env.example` thành `.env.local`, đặt `VITE_ENABLE_MOCK=true` rồi chạy `npm run dev`. Khởi động lại Vite sau khi đổi biến. Mở URL Vite in ra trong terminal. Bản thử chạy độc lập với Docker và Backend.
+Mở `http://localhost:5173`. Vite chuyển `/api/v1` tới Gateway tại `http://localhost:3000`. Đổi đích proxy bằng `CRONKS_GATEWAY` trong shell trước khi khởi động Vite. Nếu cần thử CORS với tài khoản email, đặt `VITE_API_BASE_URL` thành URL tuyệt đối. Bỏ biến này để dùng Google cùng nguồn. Khi triển khai, proxy `/api/v1` qua HTTPS và chuyển các đường dẫn Web như `/auth/callback` về ứng dụng React.
+
+### Tài khoản người chơi
+
+- **Đăng ký ngay** gửi tên đăng nhập, email và mật khẩu Cronks qua `POST /auth/register`. Kiểm tra mã 6 số qua `POST /auth/verify-email`. Dùng `POST /auth/resend-otp` khi cần mã mới. Nếu đã rời trang, vào **Đăng ký ngay → Đã có mã OTP? Tiếp tục xác minh**.
+- **Quên mật khẩu** gọi `POST /auth/forgot-password`, `POST /auth/forgot-password/verify-otp` và `POST /auth/reset-password`. Web chỉ giữ mã đặt lại trong bộ nhớ của biểu mẫu. Không nhập mật khẩu Google vào đây.
+- **Đăng nhập bằng Google** chuyển trình duyệt tới `GET /auth/google`. Gateway xác thực với Google và chuyển về `/auth/callback?status=success`. Web kiểm tra lượt đăng nhập vừa mở trong tab, gọi `POST /auth/web/refresh` với cookie HttpOnly cùng nguồn và kiểm tra `GET /auth/me` trước khi hiển thị dữ liệu. Đăng xuất bằng `POST /auth/web/logout`. Web chỉ lưu thời điểm và đường dẫn trở về trong sessionStorage khi chuyển tới Google.
+- Gateway cần cấu hình `CORS_ORIGINS=http://localhost:5173` và `GOOGLE_CALLBACK_URL=http://localhost:5173/api/v1/auth/google/callback`. URL thứ hai phải khớp chính xác URI đã đăng ký với Google. Cấu hình gửi thư và bí mật OAuth chỉ đặt phía Gateway. Có thể đặt `VITE_GOOGLE_ENABLED=false` hoặc `VITE_OTP_ENABLED=false` để thông báo dịch vụ chưa sẵn sàng trên môi trường thử. Các cờ giao diện này không thay thế kiểm soát ở máy chủ.
+- **Phụ thuộc trước khi triển khai** — Gateway trên `develop` tại `efadc58` thiếu hai đường dẫn phiên Web của PR #33. Nhóm Gateway cần kiểm tra tạo hồ sơ người chơi, xác minh OTP bất đồng bộ, gửi lại mã, đặt lại mật khẩu và phản hồi khi trùng tài khoản trước khi đưa vào sử dụng. Bản Web này đã được thử với Gateway tương thích từ nhánh `feat/web-auth-google-otp`.
+
+### Đăng nhập và nông trại
+
+1. Đăng nhập bằng email và mật khẩu Cronks của tài khoản đã kích hoạt. Gateway trên `e0b2052` trả 500 khi dùng username do thiếu `findUserByUsername`. Form hiện dùng email cho cả ba vai trò. Quyền lấy từ `GET /auth/me`.
+2. Người chơi mở `/market`. Web đọc hồ sơ, ô đất và kho từ `GET /game/state`, kiểm tra chủ sở hữu và dùng `GET /game/inventory/history?page=1&pageSize=10` khi mở lịch sử kho. Mất kết nối chỉ báo lỗi và cho thử lại. Nông dân và quản trị viên giữ nguyên trang đầu theo vai trò.
+3. Theo `contracts/openapi.yaml`, `GET /game/progress` trả phiên bản và dữ liệu tiến độ. Nút **Lưu vị trí xem** gửi `PUT /game/progress` với phiên bản vừa đọc và giờ UTC. Web chỉ cập nhật lựa chọn mục nông trại trong `data.webPortal.farmSection` (đề xuất cho Web), giữ các trường khác. Không dùng hồ sơ, số dư, ô đất hay kho từ state làm nội dung ghi. Thao tác này không điều khiển trò chơi.
+4. Chỉ thông báo đã lưu khi máy chủ trả phiên bản tăng và giá trị phù hợp. Khi gặp 409, tải lại phiên bản trước khi người dùng chủ động xác nhận lại. Không tự ghi đè. Core tại `e0b2052` chưa khai báo route progress nên GET và PUT trả 404. Web vẫn hiển thị nông trại và ẩn thao tác lưu khi chưa đọc được phiên bản. Cần kiểm tra lưu, đăng nhập lại và khôi phục trên Core sau khi nhóm bổ sung route.
+5. Chạy `node scripts/check-gateway.mjs` trong thư mục Web khi Gateway đã chạy. Script đọc `VITE_API_BASE_URL` và `WEB_ORIGIN` từ môi trường shell, mặc định dùng các cổng 3000 và 5173. Nó kiểm tra preflight POST, GET, PUT và 401 khi thiếu JWT. Kiểm tra thêm bằng trình duyệt, chờ token hết hạn rồi mở lịch sử kho để thấy 401 → refresh → 200. Web gửi Bearer khi đọc dữ liệu. Chỉ các lệnh phiên Google dùng cookie cùng nguồn. Gateway hiện trả origin `*`. Nhóm vận hành cần rà soát giới hạn origin trước khi triển khai.
+
+## Chạy bản thử riêng
+
+Chỉ dùng `npm run dev -- --mode demo` khi cần xem giao diện mẫu. Chế độ phát triển thông thường và bản build bỏ qua cờ cũ `VITE_ENABLE_MOCK`. Bản thử chạy độc lập với Docker và backend.
 
 Chọn thẻ tương ứng và bấm **Đăng nhập thử**. Không nhập mật khẩu hay mã xác thực thật. Thẻ chỉ đổi biểu mẫu và điền gợi ý, quyền đến từ tài khoản khớp email.
 
@@ -53,19 +73,12 @@ Quyền ở `src/app/access.ts` áp dụng cho trang và menu. Tài khoản ch�
 
 ## Chế độ Gateway và giới hạn
 
-Đặt `VITE_ENABLE_MOCK=false` hoặc bỏ biến để tắt bản thử. Production loại tài khoản mẫu và các màn dùng dữ liệu giả ngay cả khi biến này là true. Ở chế độ thật, Web cung cấp đăng nhập, xác minh hồ sơ, điều hướng, trang hướng dẫn và đăng xuất. Trang Cảm biến của Nông dân và Admin gọi Gateway theo các giả định của OSD-19 bên dưới. Các trang nghiệp vụ khác thông báo chờ kết nối. Không có cơ chế chuyển sang mock nếu API lỗi.
-
-| Biến | Giá trị và ý nghĩa |
-| --- | --- |
-| `VITE_ENABLE_MOCK` | Chỉ `true` ở môi trường phát triển hoặc kiểm thử mới cho phép dùng dữ liệu mẫu. |
-| `VITE_API_BASE_URL` | Mặc định `/api/v1` cùng origin. OpenAPI dùng `http://localhost:8000/api/v1`. Đặt cổng trùng `PORT` của Gateway. Nếu nhóm dùng bản `.env.example` của Gateway với `PORT=3000` thì đặt `http://localhost:3000/api/v1`. Prism dùng `http://localhost:4010`. |
-
-Nếu nâng cấp từ OSD-13, bỏ `VITE_API_PROFILE` trong `.env.local`. Web dùng chung hợp đồng xác thực cho Gateway và Prism. Đổi URL cũ có cổng 8080 nếu cổng thực tế đã khác. Khi chạy Vite riêng, hãy đối chiếu địa chỉ Web với `CORS_ORIGINS` của Gateway (ví dụ `http://localhost:5173`).
+Trang Cảm biến của Nông dân và Admin gọi Gateway theo các giả định của OSD-19 bên dưới. Các trang nghiệp vụ chưa tích hợp thông báo chờ kết nối. Không có cơ chế chuyển sang mock nếu API lỗi.
 
 - Biến VITE được công khai cho trình duyệt. Không đặt bí mật trong đó. Cần Gateway hoặc proxy cấu hình CORS và đường dẫn phù hợp. Prism chỉ kiểm tra cấu trúc.
-- `src/api/client.ts` gửi `identifier` và `password` qua `POST /auth/login`. Web dùng Bearer gọi `GET /auth/me`, lấy hồ sơ trực tiếp trong `data` để xác minh trạng thái và vai trò. Token chỉ giữ trong bộ nhớ nên F5 ở chế độ thật cần đăng nhập lại. Khi 401, các request cùng dùng một lần refresh và thử lại tối đa một lần. Lần thử lại giữ Idempotency-Key của thao tác ghi. Đăng xuất hủy yêu cầu, xóa phiên và gửi refresh token để thu hồi. Không dò endpoint khác khi bị từ chối.
-- Web dùng mã HTTP để hiển thị thông báo tiếng Việt khi Gateway trả `status`, `statusCode`, `message`. Web nhận thêm `error.code` và mã yêu cầu nếu có. Đăng ký, quên mật khẩu mới có giải thích, chưa nối quy trình email.
-- `src/mock` chứa bộ mẫu có kiểm soát. Các API kho, danh mục, phân công, cấu hình, báo cáo quản trị, chợ và đơn chưa được tích hợp. Các schema listing, sản phẩm và đổi thưởng còn TBD. Dữ liệu hiện có của IoT chưa đủ cho chuỗi lịch sử và phạm vi nông dân. Cần xác nhận ID ô ảo và ô thật.
+- `src/api/client.ts` gửi `identifier` và `password` qua `POST /auth/login`. Web dùng Bearer gọi `GET /auth/me`, lấy hồ sơ trực tiếp trong `data` để xác minh trạng thái và vai trò. Access token chỉ giữ trong bộ nhớ nên F5 ở chế độ thật cần đăng nhập lại. Khi 401, các request cùng dùng một lần refresh và thử lại tối đa một lần. Lần thử lại giữ Idempotency-Key của thao tác ghi. Đăng xuất hủy yêu cầu, xóa phiên và yêu cầu Gateway thu hồi phiên theo loại đăng nhập. Không dò endpoint khác khi bị từ chối.
+- Web dùng mã HTTP để hiển thị thông báo tiếng Việt khi Gateway trả `status`, `statusCode`, `message`. Web nhận thêm `error.code` và mã yêu cầu nếu có.
+- `src/mock` chứa bộ mẫu có kiểm soát. Các API kho nông sản thật, danh mục, phân công, cấu hình, báo cáo quản trị, chợ và đơn chưa được tích hợp. Các schema listing, sản phẩm và đổi thưởng còn TBD. Dữ liệu hiện có của IoT chưa đủ cho chuỗi lịch sử và phạm vi nông dân. Cần xác nhận ID ô ảo và ô thật.
 - Giá, điểm, giữ hàng, hạn mức, tiến độ và trạng thái dữ liệu cũ do máy chủ quyết định. Phản hồi P07 giữ nguyên shipping. Chỉ farmer hoặc admin mới xác nhận delivered. Đóng gói là chi tiết mô phỏng trên approved. Không thêm enum mới vào OpenAPI.
 - Báo cáo cảm biến CSV/JSON lấy số đo của nguồn đang dùng. CSV ở Tổng quan quản trị vẫn chỉ xuất mẫu. Ảnh ô thật chỉ xem trước bằng URL tạm tại trình duyệt, chưa tải lên Cloudinary. Logo SVG tự dựng và ảnh WebP minh họa tạo mới có thể thay bằng tài sản chính thức của nhóm ở public.
 
@@ -125,7 +138,7 @@ Chạy trong thư mục Web.
 npm run lint
 npm run typecheck
 npm test
-VITE_ENABLE_MOCK=true npm run build
+npm run build
 npm run preview
 ```
 

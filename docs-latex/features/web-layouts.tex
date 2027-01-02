@@ -1,0 +1,493 @@
+% OSD-53. Ảnh nằm trong images/screens/web, tên tệp bắt đầu bằng mã màn hình.
+\begingroup
+\definecolor{WebPine}{HTML}{115644}
+\definecolor{WebLeaf}{HTML}{E6F4ED}
+\definecolor{WebInk}{HTML}{213E4A}
+\definecolor{WebLine}{HTML}{B5C9C7}
+\definecolor{WebSoft}{HTML}{F1F6F5}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\tabcolsep}{6pt}
+\captionsetup{hypcap=false,font=small,labelfont=bf,skip=6pt}
+\newcommand{\webnote}[2]{\par\smallskip\begingroup
+  \setlength{\fboxsep}{8pt}\noindent\colorbox{WebLeaf}{%
+  \parbox{\dimexpr\linewidth-2\fboxsep\relax}{\small\raggedright
+    \textbf{\textcolor{WebPine}{#1.}} #2}}\par\endgroup}
+\newcommand{\webto}[1]{\hyperref[web:page#1]{\textcolor{WebPine}{\textbf{W#1}}}}
+\newcommand{\webimg}[1]{\includegraphics[width=\linewidth,height=11.15cm,keepaspectratio]{screens/web/#1}}
+\newcommand{\webpart}[2]{\includegraphics[width=#1\linewidth,height=10.6cm,keepaspectratio]{screens/web/#2}}
+\newcommand{\webframe}[1]{\begingroup\setlength{\fboxsep}{3pt}\setlength{\fboxrule}{.45pt}%
+  \fcolorbox{WebLine}{white}{\begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}%
+    \centering #1\end{minipage}}\endgroup}
+\newcommand{\webfoot}{%
+  \par\vfill
+  {\color{WebLine}\hrule height .4pt}\vspace{3pt}
+  {\small\color{WebPine}\hyperref[sec:web-flows]{\textbf{Luồng màn hình}}\hfill
+   \hyperref[sec:web-guest]{Tài khoản}\hfill
+   \hyperref[sec:web-player]{Người chơi}\hfill
+   \hyperref[sec:web-farmer]{Nông dân}\hfill
+   \hyperref[sec:web-admin]{Quản trị viên}\par}}
+\providecommand{\webmarklevel}{3}
+\newcommand{\webpage}[7]{%
+  \ifnum#1>1\relax\webfoot\fi
+  \clearpage
+  \pdfbookmark[\webmarklevel]{W#1. #2}{webscreen#1}%
+  \phantomsection\label{web:page#1}
+  {\small\bfseries\color{WebPine}W#1\quad #3\hfill #4\par}
+  \vspace{6pt}{\color{WebPine}\hrule height .9pt}\vspace{7pt}
+  {\Large\bfseries\color{WebInk}#2\par}
+  {\small\color{WebInk}#5\par}\smallskip
+  \webframe{#7}\par
+  \captionof{figure}[W#1. #2]{W#1. #6}\label{fig:w#1}
+  \smallskip}
+\newcommand{\webrowdata}[2]{%
+  \par\noindent\begin{minipage}[t]{.203\linewidth}\small\raggedright
+    \textbf{\textcolor{WebPine}{#1}}\end{minipage}\hfill
+  \begin{minipage}[t]{.782\linewidth}\raggedright #2\end{minipage}\par
+  \vspace{5pt}{\color{WebLine}\hrule height .35pt}\vspace{5pt}}
+\newcommand{\webrules}[5]{%
+  \webrowdata{Kích hoạt (Trigger)}{#1}
+  \webrowdata{Dữ liệu hiển thị}{#2}
+  \webrowdata{Mô tả xử lý}{#3}
+  \webrowdata{Ngoại lệ}{#4}
+  \webnote{Kiểm tra}{#5}}
+
+
+Mỗi mã W liên kết một mục trong \hyperref[sec:web-descriptions]{bảng mô tả màn hình}
+với thao tác kích hoạt, dữ liệu, kết quả, ngoại lệ và một tình huống kiểm tra.
+Ví dụ, W14 cho phép xem sản phẩm. W15 ghi nhận thông tin giao hàng và tạo đơn đổi thưởng.
+
+\textbf{Cách đọc hình và phạm vi tích hợp}
+
+\webrowdata{Giao diện hiện tại}{Ảnh W01 lấy từ bản dựng Web Portal. Màn hình hướng dẫn và báo lỗi dùng cùng phiên bản. Các đường dẫn và quyền truy cập được đối chiếu với nhánh \texttt{develop} tại \texttt{42447b5}.}
+\webrowdata{Dữ liệu mẫu}{Các màn hình nghiệp vụ được chụp trong chế độ mô phỏng của Web. Số dư, tài khoản, đơn và số đo chỉ minh họa bố cục. Các yêu cầu xử lý dưới hình mô tả hành vi cần đạt khi tích hợp.}
+\webrowdata{Giao diện đề xuất}{W02--W04 lấy từ nhánh đăng nhập \texttt{8e9cfe5} của PR \#33, chưa gộp vào bản trên. Các bước OTP dùng phản hồi mô phỏng. W27--W29 là bản phác thảo cho các Use Case chưa có trang riêng.}
+\webrowdata{Giao tiếp}{Trình duyệt gọi qua API Gateway theo \texttt{contracts/openapi.yaml}. Khi thiếu dịch vụ, Web phải báo chưa kết nối và giữ nguyên dữ liệu. Chỉ máy chủ được quyết định quyền, giá, tồn kho và trạng thái cuối.}
+
+\medskip\textbf{Vòng đời một đơn đổi nông sản thật}
+
+\begin{center}
+\begin{tikzpicture}[x=4.25cm,y=1.5cm,>=stealth,
+  st/.style={draw=WebPine,rounded corners=3pt,fill=WebLeaf,text width=3.1cm,
+    minimum height=1.1cm,align=center,font=\small},
+  stop/.style={st,draw=WebLine,fill=WebSoft},
+  go/.style={draw=WebPine,->,line width=.8pt,rounded corners=2pt}]
+  \node[st] (p) at (0,1) {Chờ duyệt\\\texttt{pending}};
+  \node[st] (a) at (1,1) {Đã duyệt\\\texttt{approved}};
+  \node[st] (s) at (2,1) {Đang giao\\\texttt{shipping}};
+  \node[st] (d) at (3,1) {Đã giao\\\texttt{delivered}};
+  \node[stop] (r) at (0,0) {Từ chối\\\texttt{rejected}};
+  \node[stop] (c) at (1,0) {Đã hủy\\\texttt{cancelled}};
+  \node[text width=7cm,align=left,font=\small] at (2.53,0)
+    {Đóng gói là một mốc của đơn đã duyệt.\\Phản hồi của người nhận không tự đóng đơn.};
+  \draw[go] (p)--(a);\draw[go] (a)--(s);\draw[go] (s)--(d);
+  \draw[go] (p)--(r);\draw[go] (a)--(c);
+  \draw[go] (p.south east)--(c.north west);
+\end{tikzpicture}
+\captionof{figure}{Các trạng thái đơn dùng chung giữa W15, W16, W21 và W22}
+\end{center}
+\textbf{Quyền chuyển trạng thái.} Người chơi được hủy đơn của mình khi còn chờ duyệt.
+Nông dân phụ trách hoặc quản trị viên duyệt, từ chối và cập nhật giao hàng.
+Quản trị viên có thể hủy đơn chờ duyệt hoặc đã duyệt. Khi từ chối hoặc hủy, hệ thống
+hoàn điểm, trả vật phẩm đã trừ và giải phóng phần giữ đúng một lần.
+
+\webnote{Tình huống xuyên vai trò}{Người chơi gửi đơn ở \webto{15} và giữ mã đơn. Nông dân tìm đúng mã tại \webto{21}, duyệt rồi ghi vận đơn tại \webto{22}. Người chơi mở lại \webto{16} để đối chiếu cùng mã và trạng thái. Thử lặp yêu cầu để kiểm tra không phát sinh lần trừ thứ hai.}
+
+% Xác thực, điều hướng và hỗ trợ
+\webpage{01}{Đăng nhập bằng tài khoản Cronks}{Khách}{FE-01 \quad F-01 \quad UC-01}
+  {Giao diện hiện tại \quad \texttt{/login}}
+  {Biểu mẫu đăng nhập Cronks và các lựa chọn theo nhóm tài khoản}
+  {\webimg{w01-login.jpg}}
+\webrules
+  {Khách chọn Đăng nhập hoặc mở một đường dẫn riêng khi chưa có phiên.}
+  {Ảnh nông trại ở bên trái. Bên phải gồm thẻ vai trò, email hoặc tên đăng nhập, mật khẩu, nút hiện mật khẩu và liên kết hỗ trợ.}
+  {Khi gửi, khóa nút trong lúc chờ. Gateway xác thực và trả hồ sơ. Chỉ tài khoản đang hoạt động được vào trang đã yêu cầu hoặc trang đầu theo vai trò.}
+  {Sai thông tin thì hiển thị MSG01. Tài khoản bị khóa, thiếu vai trò hợp lệ hoặc mất kết nối phải ở lại trang đăng nhập.}
+  {Chọn thẻ Admin rồi đăng nhập bằng tài khoản người chơi. Quyền vẫn là người chơi. Khi không có đích trước đó, trang đầu là \texttt{/market}.}
+
+\webpage{02}{Đăng nhập bằng Google}{Khách}{FE-01 \quad F-01 \quad UC-01}
+  {Giao diện đề xuất \quad \texttt{/login} và \texttt{/auth/callback}}
+  {Nút đăng nhập Google và phương thức đăng nhập bằng mật khẩu Cronks}
+  {\webimg{w02-google.jpg}}
+\webrules
+  {Khách chọn Đăng nhập bằng Google trên biểu mẫu đăng nhập.}
+  {Nút Google nằm phía trên biểu mẫu Cronks. Việc chọn tài khoản và xác thực diễn ra trên trang của Google. Web chỉ hiển thị trạng thái khi quay về.}
+  {Gateway tiếp nhận kết quả OAuth tại \texttt{/api/v1/auth/google/callback}. Web quay về \texttt{/auth/callback}, kiểm tra phiên rồi lấy hồ sơ từ \texttt{/api/v1/auth/me} để điều hướng.}
+  {Nếu người dùng hủy, phiên hết hạn hoặc không xác minh được kết quả, hiện lý do và cho thử lại bằng Google hoặc dùng mật khẩu Cronks.}
+  {Mở trực tiếp đường dẫn trả về mà không có phiên hợp lệ. Web không được mở trang riêng chỉ vì URL báo thành công.}
+
+\webpage{03}{Đăng ký và xác minh email}{Khách}{FE-01 \quad UC-03}
+  {Giao diện đề xuất \quad Đăng ký ngay tại \texttt{/login}}
+  {Tạo tài khoản và xác minh email bằng mã gồm sáu chữ số}
+  {\webpart{.46}{w03-register.png}\hspace{.06\linewidth}\webpart{.43}{w03-verify.png}}
+\webrules
+  {Khách chọn Đăng ký ngay, điền thông tin và chọn Gửi mã OTP. Nếu đã có mã, khách có thể tiếp tục xác minh bằng email.}
+  {Tên đăng nhập dài 3--32 ký tự gồm chữ thường không dấu, số hoặc dấu gạch dưới. Mật khẩu Cronks dài 8--64 ký tự, có chữ hoa, chữ thường, số và ký tự đặc biệt. Hai lần nhập phải khớp.}
+  {Sau khi tạo tài khoản, hiển thị địa chỉ đã nhận mã và sáu ô OTP. Xác minh thành công thì báo đã xác minh email và cho quay lại \webto{01}.}
+  {Báo lỗi trường sai hoặc tài khoản trùng. Mã sai hay hết hạn không kích hoạt tài khoản. Cho sửa email hoặc gửi lại khi hết thời gian chờ.}
+  {Nhập thiếu một chữ số phải bị chặn. Với đủ sáu số, chỉ thông báo hoàn tất khi Gateway xác nhận mã hợp lệ.}
+
+\webpage{04}{Khôi phục mật khẩu bằng OTP}{Khách}{FE-01 \quad UC-02}
+  {Giao diện đề xuất \quad Quên mật khẩu tại \texttt{/login}}
+  {Ba bước khôi phục tài khoản gồm email, xác minh OTP và mật khẩu mới}
+  {\webpart{.305}{w04-email.png}\hfill\webpart{.305}{w04-otp.png}\hfill\webpart{.305}{w04-password.png}}
+\webrules
+  {Khách chọn Quên mật khẩu, nhập email và yêu cầu mã.}
+  {Thanh tiến trình có ba bước. Bước hai cho nhập OTP, sửa email và gửi lại. Bước cuối có mật khẩu mới, danh sách điều kiện và trường xác nhận.}
+  {Hệ thống dùng thông báo chung khi nhận yêu cầu gửi mã để bảo vệ thông tin tài khoản. Sau khi xác minh OTP, Web dùng quyền đặt lại do máy chủ cấp. Chỉ quay về đăng nhập khi đổi mật khẩu thành công.}
+  {OTP sai hoặc hết hạn phải dừng ở bước xác minh. Nếu quyền đặt lại đã hết hiệu lực, yêu cầu mã mới. Mật khẩu không khớp phải sửa tại chỗ.}
+  {Thử chuyển thẳng từ email đến bước đổi mật khẩu. Hệ thống phải từ chối khi chưa xác minh. Yêu cầu gửi lại trong bản đề xuất có thời gian chờ 60 giây.}
+\webrowdata{Phân biệt hai mã}{Mã đăng ký dùng cho \texttt{/auth/verify-email}. Mã khôi phục dùng cho \texttt{/auth/forgot-password/verify-otp}. Các đường dẫn này nằm dưới \texttt{/api/v1}.}
+
+\webpage{05}{Hướng dẫn và kết thúc phiên}{Ba vai trò}{FE-01, FE-09 \quad UC-04}
+  {Giao diện hiện tại \quad \texttt{/market/help}, \texttt{/dashboard/help}, \texttt{/admin/help}}
+  {Tra cứu hướng dẫn người chơi và nút đăng xuất trên thanh điều hướng}
+  {\webimg{w05-help.png}}
+\webrules
+  {Người dùng chọn Hướng dẫn, tìm chủ đề hoặc bấm biểu tượng đăng xuất ở góc phải. Trên màn hình hẹp, mở trình đơn để chọn chức năng.}
+  {Danh sách chủ đề nằm cạnh phần hướng dẫn từng bước. Ô tìm kiếm lọc nội dung theo vai trò. Liên kết ở mỗi chủ đề dẫn đến một màn hình được cấp quyền.}
+  {Chọn chủ đề để xem các bước. Khi đăng xuất, xóa trạng thái phiên trên Web, yêu cầu Gateway thu hồi phiên và đưa người dùng về \webto{01}.}
+  {Nếu không có chủ đề phù hợp, cho xóa bộ lọc. Nếu máy chủ chưa xác nhận đăng xuất, thông báo cho người dùng và vẫn ẩn nội dung riêng.}
+  {Đăng xuất rồi nhấn Quay lại trên trình duyệt. Dữ liệu của tài khoản cũ không được xuất hiện.}
+
+\webpage{06}{Từ chối truy cập và đường dẫn sai}{Khách và ba vai trò}{FE-01 \quad RBAC}
+  {Giao diện hiện tại \quad Kiểm tra khi vào trang hoặc mở liên kết trực tiếp}
+  {Hai trạng thái điều hướng khi thiếu quyền hoặc không tìm thấy trang}
+  {\vspace{5pt}\webpart{.83}{w06-forbidden.png}\par\medskip\webpart{.83}{w06-not-found.png}\par\vspace{5pt}}
+\webrules
+  {Người dùng mở địa chỉ ngoài quyền hoặc một địa chỉ không tồn tại.}
+  {Thông báo ở giữa trang gồm mã lỗi, giải thích ngắn và nút Về trang chủ. Không hiển thị bảng dữ liệu của màn hình được bảo vệ phía sau thông báo.}
+  {Có phiên nhưng sai vai trò thì trả giao diện 403. Đường dẫn không có trong danh sách trang thì hiện 404. Nút Về trang chủ mở \texttt{/} rồi phân luồng theo phiên.}
+  {Nếu chưa có phiên và trang riêng tồn tại, chuyển tới đăng nhập. Không dùng URL bên ngoài làm đích sau xác thực. Lỗi 404 khi xuất số đo có thông báo riêng tại \webto{18}.}
+  {Tài khoản người chơi mở \texttt{/admin/users} phải thấy 403. Đổi sang một đường dẫn chưa khai báo phải thấy 404. Bấm Về trang chủ để trở về \webto{07}.}
+
+% Người chơi
+\webpage{07}{Nông trại của tôi}{Người chơi}{FE-03, FE-04 \quad UC-07, UC-10}
+  {Dữ liệu mẫu \quad \texttt{/market}}
+  {Thông tin người chơi, số dư và tiến độ các cây trồng liên kết}
+  {\webimg{w07-farm.png}}
+\webrules
+  {Người chơi đăng nhập không kèm đích đến hoặc chọn Nông trại của tôi.}
+  {Phần đầu hiển thị tên, cấp, tiến độ, số cây, lượt thu hoạch và số dư. Mỗi thẻ bên dưới ghi giống cây, mã ô, vườn, giai đoạn và ngày thu hoạch dự kiến.}
+  {Chọn Xem cảm biến trên một thẻ để đến \webto{08} với vườn đã chọn. Tách tiến độ cây ảo khỏi dữ liệu môi trường của ô thật.}
+  {Nếu chưa liên kết vườn, giải thích cách liên kết trong trò chơi. Khi liên kết bị gỡ, xóa dữ liệu ô cũ khỏi màn hình.}
+  {Chọn thẻ xà lách B-02. Màn hình cảm biến phải mở đúng Vườn rau Bảo Lộc thay vì tự chọn ô đầu tiên.}
+
+\webpage{08}{Cảm biến của vườn liên kết}{Người chơi}{FE-04 \quad F-03 \quad UC-10}
+  {Dữ liệu mẫu \quad \texttt{/market/sensors}}
+  {Bộ chọn vườn, các thẻ số đo và biểu đồ cho người chơi}
+  {\webimg{w08-sensors.png}}
+\webrules
+  {Mở Cảm biến hoặc chọn Xem cảm biến trên một thẻ cây ở \webto{07}.}
+  {Bộ chọn chỉ liệt kê ô thật đã liên kết với ô ảo của người chơi. Thẻ số đo có giá trị, đơn vị và thời điểm. Biểu đồ hiển thị chỉ số và khoảng thời gian đang chọn.}
+  {Khi đổi vườn, kiểm tra liên kết rồi thay cả thẻ và biểu đồ. Luồng này chỉ dùng để quan sát theo LI-06. Người chơi không được xuất số đo gốc.}
+  {Ô không còn liên kết phải bị từ chối. Dữ liệu cũ phải có cảnh báo MSG03. Chỉ số chưa từng đo hiển thị chưa có dữ liệu.}
+  {Giá trị ánh sáng bằng 0 lux là một số đo hợp lệ. Khi không có mẫu đo, vị trí đó không được tự điền 0 lux.}
+
+\webpage{09}{Tìm nông sản ảo và chọn người bán}{Người chơi}{FE-06 \quad F-05 \quad UC-13}
+  {Dữ liệu mẫu \quad \texttt{/market/listings}}
+  {Gian hàng với bộ lọc, giá từng người bán và thao tác mua}
+  {\webimg{w09-market.png}}
+\webrules
+  {Người chơi chọn Chợ nông sản, tìm theo tên cây hoặc người bán và chọn thứ tự giá.}
+  {Đầu trang có số dư, giỏ hàng và các thẻ điều hướng. Mỗi thẻ hàng có ảnh, lượng còn lại, đơn giá và danh sách người bán.}
+  {Chọn người bán để cập nhật giá và số lượng. Thêm vào giỏ dẫn đến luồng \webto{11}. Đề nghị giá mở biểu mẫu thương lượng tại \webto{12}.}
+  {Không có kết quả thì cho bỏ lọc. Chặn mua tin của mình và ngăn thêm quá lượng còn bán. Tin vừa được gỡ phải được loại khỏi lựa chọn.}
+  {Cùng một mặt hàng, chọn hai người bán có giá khác nhau. Giỏ phải giữ đúng mã tin và đơn giá của từng người bán.}
+
+\webpage{10}{Đăng bán và gỡ tin}{Người chơi}{FE-06 \quad F-05 \quad UC-13}
+  {Dữ liệu mẫu \quad Hộp thoại Đăng bán và thẻ Tin của tôi tại \texttt{/market/listings}}
+  {Chọn nông sản trong kho ảo và nhập số lượng, đơn giá}
+  {\webimg{w10-listing.png}}
+\webrules
+  {Chọn Đăng bán hoặc mở Tin của tôi và chọn gỡ một tin còn hiệu lực.}
+  {Hộp thoại liệt kê hàng trong kho ảo, lượng còn, số lượng đăng, giá mỗi đơn vị và phí sàn áp dụng.}
+  {Xác nhận đăng sẽ giữ đúng lượng đã chọn. Khi chủ tin xác nhận gỡ, đóng tin, trả phần chưa bán và vô hiệu hóa đề nghị không còn đáp ứng được.}
+  {Số lượng và đơn giá phải là số nguyên dương. Vượt kho thì báo MSG05. Không cho tài khoản khác gỡ tin hoặc hoàn lại phần đã bán.}
+  {Đăng 5 đơn vị, bán 2 rồi gỡ tin. Kho nhận lại đúng 3 đơn vị. Gửi lại yêu cầu gỡ không được cộng thêm lần nữa.}
+
+\webpage{11}{Giỏ hàng và xác nhận mua}{Người chơi}{FE-06 \quad F-05 \quad UC-13}
+  {Dữ liệu mẫu \quad \texttt{/market/cart}}
+  {Giỏ hàng ảo và bảng đối chiếu số dư trước khi thanh toán}
+  {\webimg{w11-cart.png}}
+\webrules
+  {Chọn Giỏ hàng, điều chỉnh lượng từng dòng rồi chọn Thanh toán và Xác nhận mua.}
+  {Mỗi dòng ghi người bán, mặt hàng, giá, lượng và nút xóa. Phần thanh toán hiển thị số dư và tổng số điểm cần trả.}
+  {Kiểm tra lại từng tin, tồn và số dư. Giao dịch thành công mới trừ điểm, thêm hàng vào kho ảo, ghi lịch sử \webto{13} và làm trống giỏ. Không dùng cổng thanh toán tiền thật theo LI-02.}
+  {Nếu giỏ rỗng, cho quay về gian hàng. Khi một dòng hết hàng hoặc thiếu điểm, giữ giỏ để sửa và không thanh toán một phần ngoài ý muốn.}
+  {Mua một đơn vị giá 25 từ số dư 2.450 Cronks. Sau xác nhận, số dư là 2.425 và lịch sử có đúng một khoản trừ 25.}
+
+\webpage{12}{Đề nghị trao đổi}{Người chơi}{FE-06 \quad F-05 \quad UC-13}
+  {Dữ liệu mẫu \quad \texttt{/market/offers}}
+  {Đề nghị mua đang chờ người bán chấp nhận hoặc từ chối}
+  {\webimg{w12-offers.png}}
+\webrules
+  {Người mua chọn Đề nghị giá ở \webto{09}. Người bán mở thẻ Đề nghị để phản hồi.}
+  {Biểu mẫu nhận số lượng và đơn giá đề nghị. Danh sách ghi đối tác, thời điểm, giá niêm yết, giá đề nghị, trạng thái và thao tác theo bên tham gia.}
+  {Người mua có thể rút đề nghị đang chờ. Người bán có thể từ chối hoặc chấp nhận. Khi chấp nhận, kiểm tra lại hàng và điểm rồi ghi giao dịch theo giá đã thỏa thuận.}
+  {Chặn đề nghị lặp trên cùng tin khi đề nghị cũ đang chờ. Nếu tin đóng, hết hàng hoặc đã có phản hồi, cập nhật trạng thái và vô hiệu hóa nút xử lý.}
+  {Với đề nghị 2 đơn vị giá 26, tổng là 52 Cronks trước phí. Từ chối không thay đổi số dư. Chấp nhận không được tính theo giá niêm yết 29.}
+\webrowdata{Sau khi xử lý}{Giao dịch thành công xuất hiện tại \webto{13}. Đề nghị bị rút hoặc bị từ chối không được ghi thành một giao dịch mua.}
+
+\webpage{13}{Lịch sử giao dịch}{Người chơi}{FE-06 \quad F-05 \quad UC-14}
+  {Dữ liệu mẫu \quad \texttt{/market/trades}}
+  {Giao dịch mua đã ghi nhận và số dư mới sau khi thanh toán}
+  {\webimg{w13-trades.png}}
+\webrules
+  {Chọn Giao dịch hoặc kiểm tra kết quả mua hàng và thương lượng.}
+  {Bộ lọc gồm Tất cả, Mua vào và Bán ra. Mỗi dòng cho biết vật phẩm, số lượng, đối tác, đơn giá, thời điểm và chênh lệch điểm.}
+  {Chỉ hiển thị giao dịch của tài khoản hiện tại. Mua làm giảm số dư, bán làm tăng số dư sau phí. Liên kết xem lịch sử đổi quà dẫn sang \webto{16}.}
+  {Nếu bộ lọc không có kết quả, hiện trạng thái trống và cho tiếp tục mua. Nếu tải thất bại, cho thử lại, không thay bằng lịch sử rỗng.}
+  {Lọc Mua vào sau giao dịch ở \webto{11}. Khoản trừ 25 Cronks của GreenLeaf phải xuất hiện đúng một lần và không xuất hiện ở Bán ra.}
+\webrowdata{Đối chiếu}{Một lần mua vật phẩm ảo tạo giao dịch trên chợ. Một lần đổi nông sản thật tạo mã đơn và có tiến trình giao nhận riêng.}
+
+\webpage{14}{Chọn nông sản thật}{Người chơi}{FE-07 \quad F-06 \quad UC-16}
+  {Dữ liệu mẫu \quad \texttt{/market/rewards}}
+  {Các phần quà khả dụng, quy cách, cấp tối thiểu và điểm cần đổi}
+  {\webimg{w14-rewards.png}}
+\webrules
+  {Chọn Đổi nông sản trên thanh điều hướng hoặc từ mục hướng dẫn.}
+  {Mỗi thẻ có ảnh, tên, khối lượng mỗi phần, cấp tối thiểu, điểm cần dùng và số phần khả dụng. Số dư nằm ở đầu trang.}
+  {Khi người chơi chọn Đổi quà, hiển thị \webto{15} cho đúng sản phẩm. Chỉ tính lượng còn khả dụng sau khi loại các phần đã giữ cho đơn khác.}
+  {Sản phẩm hết hàng, không mở đổi hoặc chưa đủ cấp phải nêu điều kiện còn thiếu. Nếu chưa kết nối được kho, không hứa giữ phần.}
+  {Với cùng số điểm, tài khoản cấp 9 không đủ điều kiện cho sản phẩm yêu cầu cấp 10. Tài khoản cấp 10 được tiếp tục nếu còn phần.}
+
+\webpage{15}{Gửi yêu cầu đổi nông sản}{Người chơi}{FE-07 \quad F-06 \quad UC-17, UC-21}
+  {Dữ liệu mẫu \quad Hộp thoại Đổi quà tại \texttt{/market/rewards}}
+  {Số phần, thông tin người nhận và tổng điểm cần xác nhận}
+  {\webimg{w15-redeem.png}}
+\webrules
+  {Chọn sản phẩm, nhập số phần, kiểm tra thông tin nhận hàng rồi chọn Xác nhận đổi quà.}
+  {Các trường bắt buộc gồm họ tên, điện thoại và địa chỉ. Ghi chú là tùy chọn. Tổng điểm thay đổi theo số phần.}
+  {Máy chủ kiểm tra cấp, trạng thái, hạn mức mỗi đơn và tháng, điểm, vật phẩm và tồn khả dụng. Giữ phần và khấu trừ theo quy tắc trong cùng giao dịch. Trả mã đơn chờ duyệt và mở \webto{16}.}
+  {Thiếu thông tin thì báo tại trường sai. Nếu còn ít phần hơn yêu cầu, cập nhật số phần và giữ biểu mẫu để sửa. Không trừ điểm khi tạo đơn thất bại.}
+  {Hai người cùng đổi phần cuối. Chỉ một đơn được xác nhận. Người còn lại nhận thông báo hết phần và không bị trừ điểm.}
+
+\webpage{16}{Theo dõi và hủy đơn đổi thưởng}{Người chơi}{FE-07 \quad F-06 \quad UC-18, UC-19}
+  {Dữ liệu mẫu \quad \texttt{/market/orders}}
+  {Đơn CR-025 đang chờ duyệt và lịch sử đổi thưởng của người chơi}
+  {\webimg{w16-orders.png}}
+\webrules
+  {Mở Đơn đổi thưởng hoặc nhận mã đơn mới sau \webto{15}. Chọn Xem đơn để đổi đơn đang theo dõi.}
+  {Các thẻ tổng hợp nằm trên tiến trình giao nhận. Bên dưới là bảng lịch sử theo mã đơn, sản phẩm, ngày yêu cầu, điểm và trạng thái.}
+  {Người chơi chỉ hủy được đơn của mình đang chờ duyệt. Khi hàng đang giao, phản hồi đã nhận được ghi riêng. Nhân viên phụ trách xác nhận hoàn tất tại \webto{22}.}
+  {Nếu đơn vừa được duyệt, từ chối lệnh hủy và tải lại trạng thái. Không hiển thị thông tin người nhận của đơn ngoài quyền.}
+  {Chọn hủy CR-025 đang chờ. Đơn chuyển sang Đã hủy, trả đúng phần đã giữ và hoàn điểm một lần. Nút Hủy đơn biến mất.}
+
+% Nghiệp vụ dùng chung của nông dân và quản trị viên
+\webpage{17}{Giám sát cảm biến theo vườn}{Nông dân và quản trị viên}{FE-04, FE-05 \quad F-03 \quad UC-25}
+  {Dữ liệu mẫu \quad \texttt{/dashboard/sensors}}
+  {Biểu đồ nhiệt độ 24 giờ, độ mới của từng số đo và trạng thái kết nối}
+  {\webimg{w17-monitor.png}}
+\webrules
+  {Mở Cảm biến, chọn vườn hoặc đổi chỉ số và khoảng quan sát.}
+  {Các thẻ chính gồm nhiệt độ, độ ẩm không khí, độ ẩm đất và ánh sáng. Biểu đồ có đơn vị, nhãn thời gian, giá trị thấp nhất, trung bình, cao nhất và nguồn dữ liệu.}
+  {Đọc số đo mới nhất và lịch sử theo ô thật. Khoảng 1 giờ, 24 giờ và 7 ngày lần lượt nhóm theo 1, 15 và 60 phút. Giờ hiển thị là UTC+7. Số đo mô phỏng phải có nhãn.}
+  {Phân biệt \texttt{live}, \texttt{stale} (MSG03) và \texttt{no\_data}. Thiếu mẫu để trống. Lỗi lịch sử vẫn cho xem số đo mới nhất nếu hợp lệ.}
+  {Một thiết bị đang kết nối vẫn có thể gửi dữ liệu cũ. Với ngưỡng mặc định 600 giây, số đo đã 601 giây phải được gắn nhãn cũ.}
+\webrowdata{Điểm tích hợp}{Theo DEC-20261216-04, \texttt{plotId} của \texttt{/iot/plots/\{plotId\}/latest} và \texttt{readings} là mã ô thật. Web hiện truyền \texttt{virtualPlotId}. Cần khớp hai phía trước khi nghiệm thu dữ liệu thật.}
+
+\webpage{18}{Xuất báo cáo cảm biến}{Nông dân và quản trị viên}{FE-05 \quad F-04 \quad UC-28}
+  {Dữ liệu mẫu \quad Hộp thoại Xuất báo cáo tại \texttt{/dashboard/sensors}}
+  {Chọn CSV hoặc JSON cho vườn, chỉ số và khoảng thời gian đã chọn}
+  {\webimg{w18-export.png}}
+\webrules
+  {Chọn Xuất báo cáo khi đang xem biểu đồ có dữ liệu. Chọn định dạng rồi bấm Tải CSV hoặc Tải JSON.}
+  {Hộp thoại tóm tắt vườn, chỉ số, khoảng thời gian, số mốc và nguồn. Hủy đóng hộp thoại và giữ bộ lọc.}
+  {Bản Web hiện xuất chuỗi đang hiển thị. Yêu cầu xuất số đo gốc dùng \texttt{GET /api/v1/iot/export} với \texttt{format}, \texttt{from}, \texttt{to} và tùy chọn \texttt{plotId}, \texttt{metric}. Thời gian trong tệp theo UTC, tính từ đầu đến trước mốc cuối.}
+  {403 khi vượt phạm vi. Không có số đo thì báo MSG04 (404). Quá 100.000 dòng thì yêu cầu thu hẹp khoảng (422), không cắt bớt dữ liệu.}
+  {Hai khoảng liền nhau chỉ chứa bản ghi ở mốc chung một lần. Tệp CSV giữ được tiếng Việt và vô hiệu hóa nội dung có thể bị bảng tính hiểu thành công thức.}
+\webrowdata{Mức tích hợp}{Dịch vụ IoT đã có chức năng xuất. OpenAPI còn đánh dấu \texttt{proposed}. Tệp gồm các điểm trung bình trên biểu đồ không thay thế tệp số đo gốc.}
+
+\webpage{19}{Quản lý khu trồng và lô cây}{Nông dân và quản trị viên}{FE-05 \quad UC-23}
+  {Dữ liệu mẫu \quad \texttt{/admin/physical-plots}}
+  {Các lô cây, ngày thu hoạch dự kiến và lối mở ảnh, cảm biến}
+  {\webimg{w19-plots.png}}
+\webrules
+  {Chọn Khu trồng, Thêm lô cây, nút ảnh ô thật hoặc Xem cảm biến trên thẻ.}
+  {Thông tin lô gồm mã lô, ô thật, cây trồng và ngày dự kiến thu hoạch. Hộp thoại ảnh hiển thị thiết bị, lần đo và thời điểm ảnh được cập nhật.}
+  {Kiểm tra quyền trên ô thật và mã lô. Khi lưu thành công, thêm vào lịch thu hoạch. Chọn cảm biến để đến \webto{17} đúng vườn. Chỉ thay ảnh đã lưu sau khi nhận xác nhận từ máy chủ.}
+  {Báo mã lô trùng, ô ngoài quyền hoặc tệp ảnh sai định dạng. Khi chưa có ảnh, nói rõ tình trạng thay vì dùng ảnh vườn khác.}
+  {Nhập lại mã của một lô có sẵn. Hệ thống giữ các trường đã điền, báo trùng ở ô mã và không tạo dòng thứ hai.}
+\webrowdata{Mức tích hợp}{Bản mẫu thêm lô trong trang và cho xem trước ảnh. Lưu hồ sơ sản xuất, sửa ô và tải ảnh lên dịch vụ lưu trữ là yêu cầu tích hợp.}
+
+\webpage{20}{Quản lý kho nông sản thật}{Nông dân và quản trị viên}{FE-05, FE-07 \quad UC-26}
+  {Dữ liệu mẫu \quad \texttt{/admin/products}}
+  {Số phần khả dụng và thao tác cập nhật tồn theo nông sản}
+  {\webimg{w20-products.png}}
+\webrules
+  {Chọn Kho nông sản rồi chọn Thêm nông sản hoặc Cập nhật tồn kho trên đúng thẻ.}
+  {Mỗi thẻ thể hiện tên, quy cách đóng gói, cấp tối thiểu, điểm đổi và số phần còn có thể cấp cho đơn mới.}
+  {Đối chiếu lô và quyền quản lý. Ghi biến động cùng người thực hiện và thời điểm. Lượng khả dụng bằng tồn thực tế trừ phần đã giữ cho các đơn chưa kết thúc.}
+  {Từ chối số âm, số phần lẻ và điều chỉnh gây thiếu hàng cho đơn đã giữ. Nếu tồn vừa thay đổi, tải lại số mới trước khi xác nhận.}
+  {Kho có 12 phần, 3 phần đang giữ. Chỉ 9 phần được mở đổi. Khi giao một phần đã giữ, tồn thực còn 11, phần giữ còn 2, khả dụng vẫn là 9.}
+\webrowdata{Mức tích hợp}{Phiếu cập nhật trong giao diện mẫu không ghi vào kho chung. Chỉ hiển thị xác nhận lưu thật khi đã nhận kết quả từ dịch vụ kho.}
+
+\webpage{21}{Duyệt, từ chối và hủy đơn}{Nông dân và quản trị viên}{FE-07 \quad UC-19, UC-21, UC-27}
+  {Dữ liệu mẫu \quad \texttt{/admin/redemptions} \quad Góc nhìn quản trị viên}
+  {Đối chiếu điều kiện, điểm và lô đã giữ của đơn CR-025}
+  {\webimg{w21-review.png}}
+\webrules
+  {Tìm mã đơn, lọc trạng thái, chọn đơn chờ duyệt rồi chọn Duyệt đơn hoặc Từ chối. Quản trị viên có thêm quyền Hủy đơn.}
+  {Bên trái là danh sách đã lọc. Bên phải gồm mã đơn, người chơi, sản phẩm, điểm, nơi nhận và điều kiện. Trên màn hình hẹp, mở chi tiết từ dòng đơn.}
+  {Kiểm tra lại cấp, giới hạn và phần đã giữ trước khi duyệt. Ghi lý do khi từ chối hoặc khi quản trị viên hủy. Khi hủy hoặc từ chối, hoàn phần đã trừ. Mọi thay đổi đều cập nhật \webto{16}.}
+  {Không được xử lý đơn ngoài vườn phụ trách. Nếu đơn vừa bị hủy hoặc đã có người duyệt, tải trạng thái mới và chặn quyết định thứ hai.}
+  {Đối chiếu CR-025 ở hai vai trò. Nông dân phụ trách có thể duyệt hoặc từ chối, nhưng không có quyền hủy thay người chơi.}
+
+\webpage{22}{Đóng gói và xác nhận giao hàng}{Nông dân và quản trị viên}{FE-07 \quad UC-18, UC-27}
+  {Dữ liệu mẫu \quad Chi tiết đơn tại \texttt{/admin/redemptions} \quad Góc nhìn nông dân}
+  {Kiểm tra đơn đã duyệt trước khi đóng gói và bàn giao}
+  {\webimg{w22-delivery.png}}
+\webrules
+  {Chọn đơn đã duyệt, kiểm tra phần hàng và điểm nhận, sau đó bắt đầu đóng gói hoặc chọn Giao hàng.}
+  {Khung chi tiết ghi người nhận, nông sản, lượng giữ và danh sách kiểm tra. Khi bàn giao, yêu cầu nhập mã vận đơn.}
+  {Ghi mốc đóng gói trong trạng thái đã duyệt. Lưu mã vận đơn để chuyển sang đang giao. Khi xác nhận đã giao, giảm tồn thực và giải phóng lượng giữ tương ứng một lần.}
+  {Thiếu mã vận đơn thì giữ nguyên trạng thái. Không cho giao đơn đã hủy hoặc chuyển đơn đã giao trở lại bước đóng gói.}
+  {Khi người chơi phản hồi đã nhận, đơn vẫn đang giao cho đến lúc người phụ trách xác nhận. Tác vụ này cập nhật thủ công theo LI-05.}
+
+% Quản trị
+\webpage{23}{Tổng quan hoạt động}{Quản trị viên}{FE-05 \quad UC-22, UC-28}
+  {Dữ liệu mẫu \quad \texttt{/admin}}
+  {Thẻ số liệu toàn hệ thống và xu hướng hoạt động người chơi}
+  {\webimg{w23-dashboard.png}}
+\webrules
+  {Quản trị viên đăng nhập, chọn Tổng quan hoặc thay đổi chỉ tiêu và thời gian.}
+  {Các thẻ tổng hợp số người chơi, thời gian chơi trung bình, số đơn và lượt thu hoạch. Biểu đồ có bộ chọn, mốc cập nhật và tóm tắt giá trị.}
+  {Khi chọn chỉ tiêu, cập nhật chuỗi và đơn vị. Chọn Xuất báo cáo để tải dữ liệu hoạt động đang xem. Để xuất số đo theo vườn, chuyển sang \webto{17}.}
+  {Không có mẫu trong kỳ thì nêu rõ khoảng trống. Nếu lỗi, cho thử lại. Tài khoản nông dân không được xem tổng hợp toàn hệ thống.}
+  {Chuyển từ số người chơi sang thời gian chơi trung bình. Đơn vị đổi sang phút, số liệu và tệp xuất phải cùng chỉ tiêu và cùng kỳ.}
+\webrowdata{Phạm vi UC-22}{Nông dân cần số liệu của vườn phụ trách. Bản Web hiện cho nông dân xem W17, W20 và W21 riêng lẻ. Trang \texttt{/admin} chỉ dành cho quản trị viên.}
+
+\webpage{24}{Quản lý tài khoản và vai trò}{Quản trị viên}{FE-01, FE-10 \quad UC-30}
+  {Dữ liệu mẫu \quad \texttt{/admin/users}}
+  {\mbox{Danh sách tài khoản, vai trò, trạng thái và thao tác xem chi tiết}}
+  {\webimg{w24-users.png}}
+\webrules
+  {Chọn Người dùng, mở Chi tiết hoặc chọn Thêm người dùng.}
+  {Bảng có tên, email, vai trò, trạng thái và nút thao tác. Biểu mẫu thu thập họ tên, email, vai trò, vườn phụ trách khi cần, trạng thái và ghi chú.}
+  {Kiểm tra email và quyền cấp vai trò. Khi đổi quyền, khóa hoặc mở khóa, yêu cầu xác nhận, cập nhật trạng thái từ máy chủ và lưu người thực hiện vào nhật ký.}
+  {Báo email trùng, vai trò không hợp lệ hoặc vườn không tồn tại. Quyền quản trị bị thu hồi trong lúc chỉnh sửa phải chặn lệnh lưu.}
+  {Tài khoản vừa bị khóa không được vào trang riêng khi đăng nhập lại. Chỉ chọn thẻ vai trò trên màn hình đăng nhập không làm thay đổi quyền.}
+\webrowdata{Mức tích hợp}{Thêm dòng vào bảng mẫu không tạo tài khoản thực. Điều chỉnh điểm của người chơi là một thao tác riêng tại \webto{29}.}
+
+\webpage{25}{Danh mục dùng chung}{Quản trị viên}{FE-10 \quad UC-23, UC-31}
+  {Dữ liệu mẫu \quad \texttt{/admin/catalog}}
+  {Ba danh mục vườn liên kết, vật phẩm game và nông sản đổi thưởng}
+  {\webimg{w25-catalog.png}}
+\webrules
+  {Mở Danh mục, chọn Thêm vườn, Thêm vật phẩm hoặc Thêm nông sản trong nhóm phù hợp.}
+  {Mỗi bảng có mã duy nhất, tên, trạng thái và các cột riêng về người phụ trách, loại, giá hoặc quy cách. Hai nút đầu trang mở \webto{19} và \webto{20}.}
+  {Kiểm tra trường bắt buộc và mã theo nhóm. Với cây trồng, yêu cầu quản lý thời gian sinh trưởng, sản lượng và cấp mở khóa. Khi ngừng áp dụng, giữ thông tin cho giao dịch cũ.}
+  {Chặn mã trùng, giá trị âm hoặc phân công tài khoản không đủ quyền. Hiện lỗi cạnh trường liên quan và giữ bản nháp.}
+  {Tạo hai sản phẩm cùng mã. Bản thứ hai phải bị từ chối. Mở lại đơn cũ sau khi ngừng đổi sản phẩm vẫn phải đọc được quy cách lúc tạo đơn.}
+
+\webpage{26}{Quy tắc và cấu hình hệ thống}{Quản trị viên}{FE-10 \quad UC-32, UC-33, UC-34}
+  {Giao diện chờ API \quad \texttt{/admin/settings}}
+  {Ba nhóm cấu hình và trạng thái chưa thể chỉnh sửa trên Web}
+  {\webimg{w26-settings.png}}
+\webrules
+  {Mở Cấu hình để xem nhóm hạn mức đổi thưởng, ngưỡng cảm biến hoặc thông số trò chơi.}
+  {Hạn mức gồm cấp tối thiểu, số phần mỗi đơn và tháng. Ngưỡng gắn với cây, chỉ số, đơn vị và mức cảnh báo. Tham số trò chơi gồm phí sàn, quy tắc đồng bộ và tuổi tối đa của số đo.}
+  {Khi có API, hiển thị giá trị cũ và mới trước khi xác nhận. Kiểm tra miền giá trị, áp dụng đúng phạm vi và ghi nhật ký kèm thời điểm hiệu lực.}
+  {Ngưỡng mâu thuẫn, hạn mức âm hoặc phiên bản cấu hình cũ phải bị từ chối. Khi dịch vụ chưa sẵn sàng, giữ trạng thái chờ như trong hình.}
+  {Đặt lại chợ và đơn mẫu chỉ phục vụ trình diễn. Thao tác này không được thay đổi quy tắc hoặc đơn thật, và không có trong giao diện vận hành.}
+
+% Bản phác thảo cho các Use Case đã có trong SRS nhưng chưa có trang Web.
+% Dùng TikZ sẵn có trong preamble, không phụ thuộc tệp ảnh bên ngoài.
+\newenvironment{webdraft}[1]{%
+  \begin{tikzpicture}[x=1cm,y=1cm,
+    tx/.style={anchor=west,text=WebInk,font=\small,inner sep=0pt},
+    hd/.style={tx,font=\bfseries,text=WebPine},
+    field/.style={tx,draw=WebLine,fill=white,rounded corners=2pt,
+       minimum height=.87cm,inner xsep=7pt},
+    ok/.style={field,draw=WebPine,fill=WebPine,text=white,font=\small\bfseries}]
+    \fill[WebSoft] (0,0) rectangle (15.7,8.65);
+    \fill[WebPine] (0,7.55) rectangle (15.7,8.65);
+    \node[hd,text=white] at (.45,8.1) {Cronks\quad / \quad #1};
+    \node[tx,text=white,anchor=east] at (15.25,8.1) {Bản phác thảo};
+    \fill[white,rounded corners=4pt] (.32,.32) rectangle (15.38,7.2);
+}{\end{tikzpicture}}
+\newcommand{\wf}[4]{\node[field,text width=#3cm] at (#1,#2) {#4};}
+\newcommand{\wt}[3]{\node[tx] at (#1,#2) {#3};}
+
+\webpage{27}{Hồ sơ và thông báo cá nhân}{Ba vai trò}{FE-01 \quad UC-05, UC-06}
+  {Bố cục đề xuất \quad Mở từ menu tài khoản sau khi đăng nhập}
+  {Bản phác thảo hồ sơ và danh sách thông báo theo tài khoản}
+  {\begin{webdraft}{Tài khoản}
+    \draw[WebLine] (7.65,.8)--(7.65,6.8);
+    \node[hd] at (.8,6.6) {Hồ sơ của tôi};
+    \wt{.8}{5.85}{Tên hiển thị}
+    \wf{.8}{5.1}{5.8}{SangFarm}
+    \wt{.8}{4.3}{Email đã xác minh}
+    \wf{.8}{3.55}{5.8}{vuon@cronks.example}
+    \wt{.8}{2.55}{Vai trò \quad Người chơi \quad (chỉ đọc)}
+    \node[ok] at (.8,1.25) {Lưu thay đổi};
+    \node[hd] at (8.1,6.6) {Thông báo};
+    \node[tx,anchor=east] at (14.9,6.6) {1 chưa đọc};
+    \fill[WebLeaf,rounded corners=3pt] (8,4.32) rectangle (14.92,6.05);
+    \node[hd] at (8.3,5.53) {Đơn CR-025 đã được duyệt};
+    \wt{8.3}{4.85}{Xem chi tiết đơn \quad $\rightarrow$}
+    \wt{8.3}{3.55}{Đề nghị giá đã được phản hồi}
+    \wt{8.3}{2.95}{Đã đọc}
+    \node[field] at (8.1,1.25) {Đánh dấu đã đọc};
+  \end{webdraft}}
+\webrules
+  {Người dùng mở Hồ sơ để sửa thông tin cá nhân hoặc chọn một thông báo chưa đọc.}
+  {Bên trái là các trường hồ sơ. Vai trò chỉ đọc. Bên phải liệt kê thông báo, trạng thái đã đọc và liên kết tới dữ liệu liên quan.}
+  {Kiểm tra rồi lưu trường được phép sửa. Khi mở thông báo, cập nhật số chưa đọc và kiểm tra lại quyền trước khi đến đơn, tin bán hoặc cảnh báo cảm biến.}
+  {Không cho sửa vai trò qua hồ sơ. Nếu quyền đã đổi hoặc đối tượng không còn tồn tại, hiện thông báo phù hợp và giữ người dùng ở danh sách.}
+  {Mở cùng thông báo hai lần. Bộ đếm chỉ giảm một lần. Đăng xuất rồi đổi tài khoản, danh sách không còn thông báo của phiên trước.}
+
+\webpage{28}{Thiết bị và nhật ký theo ô đất}{Nông dân và quản trị viên}{FE-05, FE-10 \quad UC-24, UC-29}
+  {Bố cục đề xuất \quad Từ Khu trồng, chọn một ô thật thuộc phạm vi quản lý}
+  {Bản phác thảo liên kết thiết bị và lịch sử thay đổi của ô A-01}
+  {\begin{webdraft}{Khu trồng}
+    \node[hd] at (.8,6.62) {Ô A-01 \quad Đồi chè Cầu Đất};
+    \node[tx,anchor=east] at (14.8,6.62) {Nông dân phụ trách \quad Minh An};
+    \wt{.8}{5.8}{Mã thiết bị}
+    \wt{6.12}{5.8}{Trạng thái kết nối}
+    \wf{.8}{5.08}{4.42}{MOCK-A1-01}
+    \wf{6.12}{5.08}{4.02}{Đang kết nối}
+    \node[ok] at (11.15,5.08) {Đổi liên kết};
+    \node[hd] at (.8,3.98) {Nhật ký của ô};
+    \fill[WebLeaf] (.78,2.73) rectangle (14.9,3.52);
+    \wt{1}{3.12}{Thời gian (UTC)}\wt{5}{3.12}{Người thực hiện}\wt{9.25}{3.12}{Thao tác}
+    \wt{1}{2.20}{27/12/2026 09:15}\wt{5}{2.20}{Minh An}\wt{9.25}{2.20}{Cập nhật trạng thái}
+    \draw[WebLine] (.78,1.76)--(14.9,1.76);
+    \wt{1}{1.25}{27/12/2026 08:00}\wt{5}{1.25}{Quản trị viên}\wt{9.25}{1.25}{Liên kết MOCK-A1-01}
+  \end{webdraft}}
+\webrules
+  {Chọn ô thật, mở Thiết bị để đối chiếu mã và kết nối hoặc mở Nhật ký để xem các lần thay đổi.}
+  {Hiển thị mã ô, vườn, người phụ trách và thiết bị. Bảng nhật ký cần cho lọc thời gian, người thực hiện và loại thao tác.}
+  {Xác nhận thay đổi liên kết sau khi kiểm tra quyền. Lưu giá trị trước và sau, người thực hiện và thời điểm. Nhật ký chỉ cho đọc. Thiết bị cung cấp số đo một chiều theo LI-06.}
+  {Từ chối mã thiết bị xung đột hoặc ô ngoài quyền. Không hiển thị thông tin xác thực MQTT. Khi cảm biến mất kết nối, giữ lần đo cuối kèm cảnh báo.}
+  {Nông dân đổi bộ lọc sang vườn không được giao phải bị từ chối. Quản trị viên có thể kiểm tra lịch sử của cả hai vườn.}
+
+\webpage{29}{Điều chỉnh điểm người chơi}{Quản trị viên}{FE-10 \quad UC-35}
+  {Bố cục đề xuất \quad Người dùng, Chi tiết, Điều chỉnh điểm}
+  {Bản phác thảo kiểm tra số dư trước khi xác nhận điều chỉnh}
+  {\begin{webdraft}{Điều chỉnh điểm}
+    \node[hd] at (.8,6.56) {Tài khoản \quad SangFarm};
+    \wt{.8}{5.76}{Loại giao dịch}\wt{5.5}{5.76}{Số điểm}
+    \wf{.8}{5.02}{3.78}{Cộng điểm}\wf{5.5}{5.02}{3.34}{50}
+    \wt{.8}{4.12}{Lý do bắt buộc}
+    \wf{.8}{3.37}{8.04}{Bổ sung điểm theo phiếu đối soát}
+    \fill[WebLeaf,rounded corners=3pt] (9.92,2.93) rectangle (14.92,6.78);
+    \wt{10.3}{6.20}{Trước điều chỉnh}
+    \node[hd] at (10.3,5.5) {2.425 Cronks};
+    \wt{10.3}{4.56}{Sau điều chỉnh}
+    \node[hd] at (10.3,3.85) {2.475 Cronks};
+    \wt{.8}{2.27}{Thao tác sẽ được ghi vào nhật ký quản trị.}
+    \node[field] at (.8,1.18) {Hủy};
+    \node[ok] at (2.6,1.18) {Xác nhận điều chỉnh};
+  \end{webdraft}}
+\webrules
+  {Quản trị viên kiểm tra đúng người chơi ở \webto{24}, chọn cộng hoặc trừ điểm và nhập lý do.}
+  {Đặt tên tài khoản, chiều điều chỉnh, số điểm, lý do và hai số dư trong cùng hộp xác nhận để phát hiện nhầm tài khoản hoặc nhầm dấu.}
+  {Khi xác nhận, gửi khóa \texttt{Idempotency-Key} riêng cho lần điều chỉnh. Nếu phải gửi lại cùng thao tác thì dùng lại khóa đó. Lưu biến động và nhật ký trong cùng giao dịch.}
+  {Chặn số điểm không hợp lệ, thiếu lý do hoặc sai quyền. Nếu không xác định được kết quả do mất mạng, tra cứu giao dịch trước khi thực hiện yêu cầu mới.}
+  {Cộng 50 vào 2.425 rồi gửi lại cùng khóa. Số dư phải là 2.475 và nhật ký chỉ chứa một lần điều chỉnh thành công.}
+
+\webfoot
+\endgroup
+\clearpage

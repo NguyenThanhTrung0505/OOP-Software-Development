@@ -1,0 +1,152 @@
+.game-summary {
+  overflow-wrap: anywhere;
+  gap: 18px;
+  margin-bottom: 24px;
+}
+.game-nav {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+.game-nav button {
+  border-radius: 11px;
+  padding: 10px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  background: #fff;
+  border: 1px solid #dce8dd;
+}
+.game-nav button[aria-pressed='true'] {
+  background: #00793e;
+  border-color: #00793e;
+  color: white;
+}
+.game-nav button:hover:not([aria-pressed='true']) {
+  background: #e8f4e9;
+}
+.game-plots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(285px, 100%), 1fr));
+  gap: 20px;
+}
+.game-plot {
+  padding: 11px;
+  background: white;
+  border-radius: 21px;
+  border: 1px solid #e1ede3;
+  overflow-wrap: anywhere;
+}
+.game-photo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 155px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #e6f3d7, #c0e4d3);
+  color: #317558;
+}
+.game-photo svg {
+  width: 65px;
+  height: 65px;
+  stroke-width: 1.35;
+}
+.game-photo img {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+}
+.game-photo span {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  padding: 4px 11px;
+  border-radius: 8px;
+  background: #ffffffed;
+  color: #153d28;
+  font-size: 13px;
+  font-weight: 600;
+}
+.game-info {
+  padding: 15px 9px 9px;
+}
+.game-info h2 {
+  margin-bottom: 8px;
+}
+.game-info small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  margin-top: 9px;
+}
+.game-info small svg {
+  width: 15px;
+  height: 15px;
+}
+.game-measures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding-block: 14px;
+  margin-block: 14px;
+  border-block: 1px solid #e5eee7;
+}
+.game-measures span {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  font-size: 13px;
+}
+.game-measures svg {
+  width: 17px;
+  color: #386aaa;
+}
+.game-measures span + span svg {
+  color: #00793e;
+}
+.game-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 18px;
+  font-size: 14px;
+}
+.game-view .table-wrap {
+  margin-bottom: 18px;
+}
+@media (max-width: 700px) {
+  .game-summary {
+    gap: 14px 8px;
+  }
+  .game-nav {
+    gap: 6px;
+  }
+  .game-nav button {
+    padding: 9px 12px;
+    font-size: 13px;
+  }
+  .game-pagination {
+    gap: 9px;
+  }
+  .game-pagination button[data-slot] {
+    padding-inline: 10px;
+  }
+}
+.game-progress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: -8px 0 20px;
+  color: #476650;
+  font-size: 14px;
+}
+.game-progress [role='alert'] {
+  color: #854612;
+}

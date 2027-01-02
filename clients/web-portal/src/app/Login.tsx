@@ -1,5 +1,10 @@
+import { Password } from './auth/Fields'
+import { EmailFlow, type Mode } from './auth/EmailFlow'
+import { GoogleButton } from './auth/Google'
+import type { Gateway } from '@/api/client'
+import './auth/auth.css'
 import { useState, type FormEvent } from 'react'
-import { Eye, EyeOff, LockKeyhole, Mail, MapPin, ShieldCheck, Sprout, Thermometer } from 'lucide-react'
+import { Mail, MapPin, ShieldCheck, Sprout, Thermometer } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Brand, Modal } from '@/components/common'
 import type { User } from './access'
@@ -11,11 +16,15 @@ const copy = [
   ['Đăng nhập quản trị', 'Quản lý người dùng, đơn đổi thưởng và cấu hình game.'],
 ]
 type Props = {
+  api: Gateway
   accounts?: User[]
   onLogin: (id: string, password: string, remember: boolean) => Promise<void>
 }
 export default function Login(props: Props) {
   const [tab, setTab] = useState(0)
+  const [flow, setFlow] = useState<Mode>()
+  const [email, setEmail] = useState('')
+  const demo = !!props.accounts
   return (
     <main className="login">
       <div className="land">
@@ -45,27 +54,62 @@ export default function Login(props: Props) {
         </div>
       </div>
       <div className="login-right">
-        <div className="login-box">
+        <div className={props.accounts ? 'login-box' : 'login-box login-live'}>
           <Brand />
-          <h1>{copy[tab][0]}</h1>
-          <p>{copy[tab][1]}</p>
-          <div className="tabs" role="group" aria-label="Loại tài khoản">
-            {Object.values(roleNames).map((r, i) => (
-              <button key={r} aria-pressed={tab === i} onClick={() => setTab(i)}>
-                {r}
-              </button>
-            ))}
-          </div>
-          <Credentials key={tab} tab={tab} {...props} />
+          {flow && !demo ? (
+            <EmailFlow
+              mode={flow}
+              api={props.api}
+              initialEmail={email}
+              onExit={(address) => {
+                if (address) setEmail(address)
+                setFlow(undefined)
+              }}
+            />
+          ) : (
+            <>
+              <h1>{copy[tab][0]}</h1>
+              {demo && <p>{copy[tab][1]}</p>}
+              {props.accounts && (
+                <div className="tabs" role="group" aria-label="Loại tài khoản">
+                  {Object.values(roleNames).map((r, i) => (
+                    <button key={r} aria-pressed={tab === i} onClick={() => setTab(i)}>
+                      {r}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <Credentials
+                key={tab}
+                tab={tab}
+                {...props}
+                email={email}
+                onEmail={setEmail}
+                onStart={setFlow}
+              />
+            </>
+          )}
         </div>
       </div>
     </main>
   )
 }
-function Credentials({ tab, accounts, onLogin }: Props & { tab: number }) {
+function Credentials({
+  tab,
+  accounts,
+  onLogin,
+  api,
+  email,
+  onEmail,
+  onStart,
+}: Props & {
+  tab: number
+  email: string
+  onEmail: (v: string) => void
+  onStart: (flow: Mode) => void
+}) {
   const sample = import.meta.env.DEV ? accounts?.[tab] : undefined
   const [busy, setBusy] = useState(false)
-  const [show, setShow] = useState(false)
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -78,6 +122,7 @@ function Credentials({ tab, accounts, onLogin }: Props & { tab: number }) {
       setError('Vui lòng nhập đủ thông tin đăng nhập.')
       return
     }
+    setError('')
     setBusy(true)
     try {
       await onLogin(id, password, data.has('remember'))
@@ -87,59 +132,69 @@ function Credentials({ tab, accounts, onLogin }: Props & { tab: number }) {
     }
   }
   return (
-    <form onSubmit={submit}>
+    <form onSubmit={submit} className={sample ? undefined : 'profile-login'}>
       <fieldset disabled={busy}>
+        {!sample && (
+          <>
+            <GoogleButton url={api.googleUrl} />
+            <div className="auth-or">hoặc đăng nhập bằng email</div>
+          </>
+        )}
         <label>
-          {sample ? 'Email' : 'Email hoặc tên đăng nhập'}
+          Email
           <span className="input-icon">
             <Mail />
             <input
-              type={sample ? 'email' : 'text'}
+              type="email"
               name="email"
               autoComplete={sample ? 'off' : 'username'}
-              defaultValue={sample?.email}
-              placeholder="Nhập tài khoản"
+              defaultValue={sample?.email ?? email}
+              onChange={(e) => {
+                if (!sample) onEmail(e.target.value)
+                setError('')
+              }}
+              placeholder="ban@example.com"
               required
               maxLength={254}
             />
           </span>
         </label>
-        <label>
-          Mật khẩu
-          <span className="input-icon">
-            <LockKeyhole />
-            <input
-              type={show ? 'text' : 'password'}
-              name="password"
-              autoComplete="current-password"
-              disabled={!!sample}
-              maxLength={64}
-              required={!sample}
-              placeholder={sample ? 'Bản thử không cần mật khẩu' : 'Nhập mật khẩu'}
-            />
-            <button
-              type="button"
-              className="eye"
-              aria-label={show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-              disabled={!!sample}
-              onClick={() => setShow(!show)}
-            >
-              {show ? <EyeOff /> : <Eye />}
-            </button>
-          </span>
-        </label>
+        <Password
+          name="password"
+          label="Mật khẩu"
+          hint={sample ? 'Bản thử không cần mật khẩu' : 'Nhập mật khẩu'}
+          disabled={!!sample}
+          onChange={() => setError('')}
+          action={
+            !sample && (
+              <button type="button" className="text-link" onClick={() => onStart('forgot')}>
+                Quên mật khẩu?
+              </button>
+            )
+          }
+        />
         {tab === 2 && (
           <label>
             Mã xác thực
             <span className="input-icon" title="Đang chờ Gateway hỗ trợ mã ứng dụng">
               <ShieldCheck />
-              <input disabled placeholder="Mã 6 chữ số · Chờ hỗ trợ" inputMode="numeric" maxLength={6} />
+              <input
+                disabled
+                placeholder="Mã 6 chữ số · Chờ hỗ trợ"
+                inputMode="numeric"
+                maxLength={6}
+              />
             </span>
           </label>
         )}
         <div className="login-options">
-          {tab === 0 ? (
-            <label title={sample ? 'Ghi nhớ tài khoản thử' : 'Chờ chính sách lưu phiên từ Gateway'}>
+          {!sample ? (
+            <span>
+              <ShieldCheck />
+              Phiên kết thúc khi bạn tải lại trang
+            </span>
+          ) : tab === 0 ? (
+            <label title="Ghi nhớ tài khoản thử">
               <input type="checkbox" name="remember" disabled={!sample} />
               Ghi nhớ đăng nhập
             </label>
@@ -149,11 +204,17 @@ function Credentials({ tab, accounts, onLogin }: Props & { tab: number }) {
               {tab === 1 ? 'Tài khoản do quản trị viên cấp' : 'Xác thực hai lớp chưa hỗ trợ'}
             </span>
           )}
-          <button className="text-link" type="button" onClick={() => setInfo('Quên mật khẩu')}>
-            Quên mật khẩu?
-          </button>
+          {sample && (
+            <button className="text-link" type="button" onClick={() => setInfo('Quên mật khẩu')}>
+              Quên mật khẩu?
+            </button>
+          )}
         </div>
-        {error && <p role="alert">{error}</p>}
+        {error && (
+          <p className="auth-alert" role="alert">
+            {error}
+          </p>
+        )}
         <Button className="w-full h-13" type="submit">
           {busy ? 'Đang xác minh…' : sample ? 'Đăng nhập thử' : 'Đăng nhập'}
         </Button>
@@ -162,7 +223,12 @@ function Credentials({ tab, accounts, onLogin }: Props & { tab: number }) {
         {tab === 0 ? (
           <>
             Chưa có tài khoản?{' '}
-            <button type="button" className="text-link" onClick={() => setInfo('Đăng ký tài khoản')}>
+            <button
+              type="button"
+              className="text-link"
+              disabled={busy}
+              onClick={() => (sample ? setInfo('Đăng ký tài khoản') : onStart('register'))}
+            >
               Đăng ký ngay
             </button>
           </>
@@ -174,11 +240,7 @@ function Credentials({ tab, accounts, onLogin }: Props & { tab: number }) {
       </div>
       {info && (
         <Modal title={info} onClose={() => setInfo('')}>
-          <p>
-            {sample
-              ? 'Bản thử chỉ sử dụng các tài khoản mẫu. Không gửi email hoặc tạo tài khoản thật.'
-              : 'Cổng Web đang chờ kết nối luồng xác minh email. Vui lòng liên hệ quản trị viên.'}
-          </p>
+          <p>Bản thử chỉ sử dụng các tài khoản mẫu. Không gửi email hoặc tạo tài khoản thật.</p>
           <Button onClick={() => setInfo('')}>Đóng</Button>
         </Modal>
       )}

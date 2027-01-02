@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 vi.hoisted(() => {
-  vi.stubEnv('VITE_ENABLE_MOCK', 'true')
+  vi.stubEnv('MODE', 'demo')
 })
 import App from './App'
 
