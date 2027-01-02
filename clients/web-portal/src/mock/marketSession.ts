@@ -1,4 +1,5 @@
 import type { MarketState, Recipient } from '@/features/market/model'
+import { initialAdmin } from './admin'
 import { crops } from './farm'
 import { initialMarket } from './market'
 import { statusLabels } from './orders'
@@ -12,6 +13,26 @@ export function readMarket(): MarketState {
   const saved = sessionStorage.getItem(key)
   if (!saved) return initialMarket()
   const s: MarketState = JSON.parse(saved)
+  if (s.admin === undefined) s.admin = initialAdmin()
+  const { admin } = s
+  if (
+    !admin ||
+    ![
+      admin.users,
+      admin.catalog,
+      admin.devices,
+      admin.settings,
+      admin.thresholds,
+      admin.rewards,
+      admin.logs,
+    ].every((rows) => Array.isArray(rows) && rows.every((r) => typeof r?.id === 'string')) ||
+    !admin.settings[0] ||
+    !admin.catalog.length ||
+    !admin.devices.length ||
+    !admin.logs.every((e) => validDate(e.at) && Array.isArray(e.changes)) ||
+    !admin.users.some((u) => u.role === 'admin' && u.status === 'active')
+  )
+    throw new Error('Không đọc được dữ liệu quản trị.')
   const listingIds = new Set(s.listings.map((l) => l.id))
   const validListing = (id: string) => typeof id === 'string' && listingIds.has(id)
   if (
@@ -61,6 +82,10 @@ export function readMarket(): MarketState {
       !Object.hasOwn(statusLabels, o.status) ||
       (o.quantity != null && !count(o.quantity)) ||
       (o.cost != null && !count(o.cost)) ||
+      (o.cropCost != null &&
+        (!count(o.cropCost.quantity) ||
+          typeof o.cropCost.name !== 'string' ||
+          !crops.some((c) => c.id === o.cropCost?.id))) ||
       (o.reason != null && typeof o.reason !== 'string') ||
       (o.tracking != null && typeof o.tracking !== 'string') ||
       (o.createdAt != null && !validDate(o.createdAt)) ||

@@ -240,10 +240,13 @@ export function Rewards({
                 Cấp {c.level} trở lên &nbsp;·&nbsp;{' '}
                 {stockLeft[c.id] ? 'Còn ' + stockLeft[c.id] + ' phần' : 'Hết hàng'}
               </p>
-              <h2 className="text-primary mt-4 mb-8">{c.cost} Cronks</h2>
+              <h2 className="text-primary mt-4 mb-8">
+                {c.cost} Cronks
+                {c.ingredient && <small> + {c.ingredient.quantity} {c.ingredient.name} ảo</small>}
+              </h2>
               <Button
                 className="w-full"
-                disabled={!staff && !stockLeft[c.id]}
+                disabled={!staff && (!stockLeft[c.id] || !!c.blocked)}
                 onClick={() => {
                   if (staff) setForm(stockForm(plots, c))
                   else {
@@ -252,7 +255,7 @@ export function Rewards({
                   }
                 }}
               >
-                {staff ? 'Cập nhật tồn kho' : 'Đổi quà'}
+                {staff ? 'Cập nhật tồn kho' : c.blocked || 'Đổi quà'}
               </Button>
             </div>
           </article>

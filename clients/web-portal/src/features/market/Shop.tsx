@@ -198,6 +198,7 @@ export function Shop({ state, send, seller }: Props) {
       </div>
       {post && (
         <PostForm
+          fee={state.admin.settings[0].fee}
           inventory={state.inventory}
           send={send}
           close={() => create(false)}
@@ -269,11 +270,13 @@ function Price({ price, onChange }: { price: string; onChange: (s: string) => vo
   )
 }
 function PostForm({
+  fee,
   inventory,
   send,
   close,
   posted,
 }: {
+  fee: string
   inventory: MarketState['inventory']
   send: Send
   close: () => void
@@ -322,7 +325,7 @@ function PostForm({
           <Quantity value={qty} limit={inventory[crop.id]} onChange={change} />
         </div>
         <Price price={price} onChange={set} />
-        <p>Phí bán thử là 5% khi giao dịch thành công.</p>
+        <p>Phí bán thử là {fee}% khi giao dịch thành công.</p>
         <div className="actions">
           <Button type="button" variant="outline" onClick={close}>
             Hủy

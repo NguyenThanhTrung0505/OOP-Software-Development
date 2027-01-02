@@ -17,6 +17,9 @@ export type Crop = {
   owners: string[]
   farmer: string
   imageAt?: string
+  ingredient?: { id: string; name: string; quantity: number }
+  limit?: number
+  blocked?: string
 }
 export const crops: Crop[] = [
   {
@@ -72,13 +75,14 @@ export const crops: Crop[] = [
     farmer: 'an',
   },
 ]
-export function visiblePlots(user: User, plots = crops) {
+export function visiblePlots(user: User & { assignedGarden?: string }, plots = crops) {
   if (!activeUser(user)) return []
-  return plots.filter(
-    (p) =>
-      user.role === 'admin' ||
-      (user.role === 'farmer' ? p.farmer === user.id : p.owners.includes(user.id)),
-  )
+  return plots.filter((p) => {
+    if (user.role === 'admin') return true
+    if (user.role === 'player') return p.owners.includes(user.id)
+    if (!user.assignedGarden) return p.farmer === user.id
+    return user.assignedGarden === 'all' || p.id === user.assignedGarden
+  })
 }
 export const dataLabel = { live: 'Trực tuyến', stale: 'Dữ liệu cũ', no_data: 'Chưa có dữ liệu' }
 export const deviceLabel = {

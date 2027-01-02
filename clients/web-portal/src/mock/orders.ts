@@ -24,6 +24,7 @@ export type Order = {
   recipient?: Recipient
   quantity?: number
   cost?: number
+  cropCost?: Crop['ingredient']
   createdAt?: string
   events?: { action: Action; at: string }[]
 }

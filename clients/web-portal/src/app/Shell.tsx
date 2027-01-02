@@ -1,3 +1,4 @@
+import { AdminLayout } from '@/features/admin/AdminLayout'
 import { useState, type ReactNode } from 'react'
 import { BookOpen, LogOut, Menu } from 'lucide-react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
@@ -21,6 +22,12 @@ export default function Shell({
   const [open, setOpen] = useState(false)
   const name = user.fullName || user.username
   const { pathname } = useLocation()
+  if (user.role === 'admin')
+    return (
+      <AdminLayout user={user} demo={demo} onLogout={onLogout}>
+        {children}
+      </AdminLayout>
+    )
   const links = navigation[user.role]
     .filter((path) => allowed(user, path))
     .map((path) => (
@@ -91,9 +98,7 @@ export default function Shell({
             {guide}
             {demo && <small className="mobile-demo">Demo</small>}
             <div className="profile">
-              <span className="avatar">
-                {demo && user.role === 'admin' ? 'QT' : initials(name)}
-              </span>
+              <span className="avatar">{initials(name)}</span>
               <div>
                 <strong>{name}</strong>
                 <small>

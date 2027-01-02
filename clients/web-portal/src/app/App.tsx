@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Navigate, useLocation, Route, Routes } from 'react-router-dom'
 import { toast } from 'sonner'
+import { isAdminPage } from '@/features/admin/routes'
 import { Gateway } from '@/api/client'
 import { Notice } from '@/components/common'
 import { Help } from '@/features/Help'
@@ -20,6 +21,14 @@ const pending = (
     Đang tải…
   </p>
 )
+
+// The integration server authenticates with OSD-71. Only an authenticated admin
+// can opt into the separate, in-memory preview. Production never imports it.
+const AdminPreview =
+  import.meta.env.DEV && import.meta.env.MODE === 'integration'
+    ? lazy(() => import('@/features/admin/AdminPreview'))
+    : null
+const LiveAdmin = lazy(() => import('@/features/admin/LiveAdmin'))
 
 export default function App() {
   const location = useLocation()
@@ -75,24 +84,41 @@ export default function App() {
       )
     if (path === '/dashboard')
       return <Navigate to={'/dashboard/sensors' + location.search} replace />
+    const content =
+      !demo && user.role === 'admin' && isAdminPage(path) ? (
+        <LiveAdmin
+          key={user.id}
+          path={path}
+          api={api}
+          user={user}
+          method={googleTarget ? 'Google' : 'Email và mật khẩu'}
+          onExpired={expired}
+        />
+      ) : path === help[user.role] ? (
+        <Help role={user.role} />
+      ) : path === '/dashboard/sensors' ? (
+        <SensorPage key={user.id} user={user} api={api} onExpired={expired} />
+      ) : Portal ? (
+        <Portal user={user} path={path} />
+      ) : path === '/market' ? (
+        <PlayerFarm key={user.id} user={user} api={api} onExpired={expired} />
+      ) : (
+        <section className="panel">
+          <h1>{title}</h1>
+          <p className="mt-3">
+            Đã xác minh tài khoản qua Gateway. Chức năng này đang chờ kết nối dữ liệu nghiệp vụ.
+          </p>
+        </section>
+      )
     return (
       <Shell user={user} demo={demo} onLogout={logout}>
         <Suspense fallback={pending}>
-          {path === help[user.role] ? (
-            <Help role={user.role} />
-          ) : path === '/dashboard/sensors' ? (
-            <SensorPage key={user.id} user={user} api={api} onExpired={expired} />
-          ) : Portal ? (
-            <Portal user={user} path={path} />
-          ) : path === '/market' ? (
-            <PlayerFarm key={user.id} user={user} api={api} onExpired={expired} />
+          {AdminPreview && user.role === 'admin' ? (
+            <AdminPreview key={user.id} user={user} path={path}>
+              {content}
+            </AdminPreview>
           ) : (
-            <section className="panel">
-              <h1>{title}</h1>
-              <p className="mt-3">
-                Đã xác minh tài khoản qua Gateway. Chức năng này đang chờ kết nối dữ liệu nghiệp vụ.
-              </p>
-            </section>
+            content
           )}
         </Suspense>
       </Shell>

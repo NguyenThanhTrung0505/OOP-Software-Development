@@ -30,7 +30,8 @@ export function destination(o: Order) {
   return o.recipient?.address ?? (o.createdAt ? 'Thông tin mẫu đã xóa khi tải lại' : pickup)
 }
 export function description(o: Order) {
-  return product(o.crop) + (orderQuantity(o) > 1 ? ' × ' + orderQuantity(o) : '')
+  const required = o.cropCost ? ' · Dùng ' + o.cropCost.quantity + ' ' + o.cropCost.name + ' ảo' : ''
+  return product(o.crop) + (orderQuantity(o) > 1 ? ' × ' + orderQuantity(o) : '') + required
 }
 const steps = ['Đã gửi yêu cầu', 'Đã xác nhận', 'Đã đóng gói', 'Đang giao', 'Đã nhận']
 export function Timeline({ order }: { order: Order }) {

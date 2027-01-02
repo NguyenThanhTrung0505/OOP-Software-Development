@@ -229,7 +229,7 @@ function Offers({ state, send, seller }: Props) {
             {reply.offer.quantity} · Tổng {coins(reply.offer.quantity * reply.offer.price)}
           </p>
           {reply.key === 'accept' && (
-            <p>Đơn bán sẽ được ghi vào lịch sử giao dịch sau khi trừ phí mẫu 5%.</p>
+            <p>Đơn bán sẽ được ghi vào lịch sử giao dịch sau khi trừ phí mẫu {state.admin.settings[0].fee}%.</p>
           )}
           <div className="actions">
             <Button variant="outline" onClick={() => ask(undefined)}>

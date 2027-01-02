@@ -6,7 +6,8 @@ import {
   type MarketState,
   type Offer,
 } from '@/features/market/model'
-import { accounts } from './accounts'
+import { accounts } from './identities'
+import { initialAdmin, rewardFor, demoLevel } from './admin'
 import { crops, visiblePlots } from './farm'
 import { orderCost, orderQuantity, seed, transition } from './orders'
 
@@ -15,7 +16,7 @@ import { orderCost, orderQuantity, seed, transition } from './orders'
 const player = accounts[0]
 const me = player.username
 export const demoLimit = 5
-export const demoLevel = 12
+export { demoLevel }
 export function initialMarket(): MarketState {
   const samples: [string, string, number, number][] = [
     ['A-01', 'GreenLeaf', 25, 12],
@@ -36,6 +37,7 @@ export function initialMarket(): MarketState {
   }))
   return {
     version: 0,
+    admin: initialAdmin(),
     balance: 2450,
     inventory: { 'A-01': 14, 'B-02': 8, 'C-03': 5 },
     stock: Object.fromEntries(crops.map((c) => [c.id, c.available])),
@@ -87,7 +89,7 @@ function recordTrade(s: MarketState, l: Listing, quantity: number, price: number
   const total = price * quantity
   requireValue(Number.isSafeInteger(total) && buyer !== l.seller, 'Giao dịch không hợp lệ.')
   requireValue(!buying || s.balance >= total, 'Số dư Cronks không đủ để mua hàng.')
-  const fee = buying ? 0 : Math.floor(total * 0.05)
+  const fee = buying ? 0 : Math.floor((total * Math.round(+s.admin.settings[0].fee * 100)) / 10000)
   s.balance += buying ? -total : total - fee
   if (buying) s.inventory[l.cropId] += quantity
   l.remaining -= quantity
@@ -151,7 +153,10 @@ export function applyIntent(snapshot: MarketState, user: User, intent: Intent) {
     const order = transition(user, s.orders[i], intent.action, intent.text)
     s.orders[i] = order
     if (intent.action === 'cancel' || intent.action === 'reject') {
-      if (order.owner === me) s.balance += orderCost(order)
+      if (order.owner === me) {
+        s.balance += orderCost(order)
+        if (order.cropCost) s.inventory[order.cropCost.id] += order.cropCost.quantity
+      }
       s.stock[order.crop.id] += orderQuantity(order)
     }
     return s
@@ -213,7 +218,9 @@ export function applyIntent(snapshot: MarketState, user: User, intent: Intent) {
       respond(s, intent)
       break
     case 'redeem': {
-      const crop = visiblePlots(user).find((c) => c.id === intent.cropId)
+      const plot = visiblePlots(user).find((c) => c.id === intent.cropId)
+      const crop = plot && rewardFor(s, plot, me)
+      requireValue(!crop?.blocked, crop?.blocked || 'Không thể đổi.')
       requireValue(crop && crop.level <= demoLevel, 'Bạn chưa đủ điều kiện đổi nông sản này.')
       requireValue(
         !Object.keys(validateRecipient(intent.recipient)).length,
@@ -221,11 +228,22 @@ export function applyIntent(snapshot: MarketState, user: User, intent: Intent) {
       )
       const qty = intent.quantity
       requireValue(
-        positive(qty) && qty <= demoLimit && qty <= s.stock[crop.id],
+        positive(qty) && qty <= crop.limit && qty <= s.stock[crop.id],
         'Số phần vượt giới hạn hoặc hết hàng.',
       )
       const cost = qty * crop.cost
       requireValue(s.balance >= cost, 'Không đủ Cronks để đổi quà.')
+      const cropCost = crop.ingredient && {
+        ...crop.ingredient,
+        quantity: crop.ingredient.quantity * qty,
+      }
+      if (cropCost) {
+        requireValue(
+          Number.isSafeInteger(cropCost.quantity) && s.inventory[cropCost.id] >= cropCost.quantity,
+          'Kho không đủ nông sản ảo.',
+        )
+        s.inventory[cropCost.id] -= cropCost.quantity
+      }
       s.stock[crop.id] -= qty
       s.balance -= cost
       const id = 'CR-' + String(21 + s.orders.length).padStart(3, '0')
@@ -236,6 +254,7 @@ export function applyIntent(snapshot: MarketState, user: User, intent: Intent) {
         status: 'pending',
         quantity: qty,
         cost,
+        cropCost,
         recipient: intent.recipient,
         createdAt: new Date().toISOString(),
       })

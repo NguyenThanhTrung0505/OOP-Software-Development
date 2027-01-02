@@ -38,7 +38,7 @@ export type Garden = Pick<Schema['PhysicalPlotPreview'], 'id' | 'code' | 'name'>
   simulated?: boolean
 }
 export type Point = { measuredAt: string; value: number }
-export type Latest = { metric: Metric } & (
+export type Latest = { metric: Metric; band?: 'ok' | 'warn' | 'critical' } & (
   (Point & { availability: 'live' | 'stale' }) | { availability: 'no_data' }
 )
 export type Query = { plot: string | null; metric: Metric; period: Period }

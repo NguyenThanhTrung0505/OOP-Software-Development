@@ -1,143 +1,19 @@
 import { useState } from 'react'
-import { Gamepad2, Plus, ShieldCheck, Sprout, UserPlus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
-import { roleNames } from '@/app/access'
-import { Badge, DataTable, Heading, Modal, Note } from '@/components/common'
+import { Badge, DataTable, Heading } from '@/components/common'
 import { Button } from '@/components/ui/button'
-import { initials } from '@/lib/utils'
-import { accounts } from '@/mock/accounts'
 import { crops } from '@/mock/farm'
 import { DataForm, type Field, type Values, type FormSpec } from './DataForm'
 
 const gardens = crops.map((c) => c.garden)
-const roles = Object.values(roleNames)
-const icons = [Gamepad2, Sprout, ShieldCheck]
 const status = (...options: string[]): Field => ({
   key: 'status',
   label: 'Trạng thái',
   options,
   optional: true,
 })
-const userSpec: FormSpec = {
-  title: 'Thêm người dùng',
-  sub: 'Tạo tài khoản và cấp đúng vai trò.',
-  initial: { status: 'Hoạt động' },
-  fields: [
-    { key: 'name', label: 'Họ tên' },
-    { key: 'email', label: 'Email', type: 'email' },
-    { key: 'role', label: 'Vai trò', options: roles, hint: 'Chọn vai trò' },
-    {
-      key: 'assigned',
-      label: 'Vườn phân công',
-      optional: true,
-      options: gardens,
-      hint: 'Chọn vườn (nếu là nông dân)',
-    },
-    status('Hoạt động', 'Đã khóa'),
-    { key: 'note', label: 'Ghi chú', optional: true, hint: 'Quyền truy cập bổ sung' },
-  ],
-}
-export function Users() {
-  const [users, setUsers] = useState<Values[]>(
-    accounts.map((u) => ({
-      name: u.username,
-      avatar: u.role === 'admin' ? 'QT' : initials(u.fullName!),
-      email: u.email,
-      role: roleNames[u.role],
-      status: 'Hoạt động',
-      assigned: u.role === 'farmer' ? gardens.join(', ') : '',
-    })),
-  )
-  const [adding, add] = useState(false)
-  const [detail, inspect] = useState<Values>()
-  return (
-    <>
-      <Heading title="Người dùng" sub="Kiểm tra vai trò, quyền truy cập và trạng thái tài khoản.">
-        <Button onClick={() => add(true)}>
-          <UserPlus />
-          Thêm người dùng
-        </Button>
-      </Heading>
-      <section className="panel users">
-        <DataTable
-          label="Người dùng"
-          heads={['Tài khoản', 'Vai trò', 'Trạng thái', 'Thao tác']}
-          rows={users.map((u) => {
-            const Icon = icons[roles.indexOf(u.role)]
-            return [
-              <div className="flex items-center gap-4">
-                <span className="avatar">{u.avatar ?? initials(u.name)}</span>
-                <div>
-                  <strong>{u.name}</strong>
-                  <small>{u.email}</small>
-                </div>
-              </div>,
-              <span className="flex gap-3 items-center">
-                <Icon />
-                {u.role}
-              </span>,
-              <Badge tone={u.status === 'Hoạt động' ? 'green' : 'gray'}>{u.status}</Badge>,
-              <Button variant="ghost" onClick={() => inspect(u)}>
-                Chi tiết
-              </Button>,
-            ]
-          })}
-        />
-      </section>
-      <div className="grid3 mt-6">
-        {roles.map((role, i) => {
-          const Icon = icons[i]
-          return (
-            <section className="panel" key={role}>
-              <h3 className="flex gap-3 items-center mb-5">
-                <Icon className="text-primary" />
-                {role}
-              </h3>
-              <p>
-                {
-                  [
-                    'Xem vườn cá nhân, sử dụng điểm Cronks, theo dõi đơn và phản hồi khi nhận hàng.',
-                    'Quản lý khu trồng được giao, xem dữ liệu IoT, cập nhật kho và bàn giao đơn.',
-                    'Phân quyền tài khoản, duyệt yêu cầu, thiết lập hạn mức và kiểm tra báo cáo.',
-                  ][i]
-                }
-              </p>
-            </section>
-          )
-        })}
-      </div>
-      {detail && (
-        <Modal title={detail.name} sub={detail.email} onClose={() => inspect(undefined)}>
-          <div className="inset">
-            <h3>
-              {detail.role} · {detail.status}
-            </h3>
-            {detail.assigned && <p>Vườn phân công: {detail.assigned}</p>}
-            <p>{detail.note}</p>
-          </div>
-        </Modal>
-      )}
-      {adding && (
-        <DataForm
-          spec={{
-            ...userSpec,
-            validate: (v) =>
-              users.some((u) => u.email.toLowerCase() === v.email?.toLowerCase())
-                ? { email: 'Địa chỉ đã được sử dụng.' }
-                : ({} as Values),
-          }}
-          onSave={(v) => {
-            setUsers([...users, { ...v, status: v.status || 'Chờ cập nhật' }])
-            toast.success('Đã thêm dòng mẫu. Không cấp quyền đăng nhập.')
-          }}
-          onClose={() => add(false)}
-        />
-      )}
-    </>
-  )
-}
-
 type Category = {
   name: string
   sub: string
@@ -287,49 +163,6 @@ export function Catalog() {
           </section>
         ))}
       </div>
-    </>
-  )
-}
-export function Settings({ reset }: { reset: () => void }) {
-  const [confirm, ask] = useState(false)
-  return (
-    <>
-      <Heading title="Cấu hình" sub="Thiết lập trò chơi và quy định đổi thưởng." />
-      <div className="grid3">
-        {['Hạn mức đổi thưởng', 'Ngưỡng cảm biến', 'Cấu hình trò chơi'].map((t) => (
-          <section className="panel" key={t}>
-            <h2>{t}</h2>
-            <p className="mt-3">Đang chờ API cấu hình. Chưa thể chỉnh sửa.</p>
-          </section>
-        ))}
-      </div>
-      <Note title="Dữ liệu mô phỏng">
-        Khôi phục chợ, giỏ hàng, số dư, tồn kho và đơn mẫu cho cả ba vai trò trong thẻ này.
-      </Note>
-      <Button className="mt-4" onClick={() => ask(true)}>
-        Đặt lại chợ và đơn mẫu
-      </Button>
-      {confirm && (
-        <Modal
-          title="Đặt lại chợ và đơn mẫu?"
-          sub="Các giao dịch, đề nghị, giỏ hàng và đơn thử trong thẻ này sẽ bị xóa."
-          onClose={() => ask(false)}
-        >
-          <div className="actions">
-            <Button variant="outline" onClick={() => ask(false)}>
-              Hủy
-            </Button>
-            <Button
-              onClick={() => {
-                reset()
-                ask(false)
-              }}
-            >
-              Đặt lại
-            </Button>
-          </div>
-        </Modal>
-      )}
     </>
   )
 }

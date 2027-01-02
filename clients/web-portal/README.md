@@ -1,6 +1,6 @@
 # Cronks · Web Portal
 
-OSD-5 · OSD-13 (W1–W2), OSD-19 (W3–W4), OSD-26 (W5–W6) và OSD-71 (kết nối Web). React, TypeScript, Vite, React Router, Tailwind CSS, shadcn/ui (Button, Dialog và Sheet), biểu đồ SVG dùng d3-shape và phông Be Vietnam Pro đóng gói cục bộ.
+OSD-5 · OSD-13 (W1–W2), OSD-19 (W3–W4), OSD-26 (W5–W6), OSD-71 (kết nối Web) và [OSD-35 (quản trị)](ADMIN.md). React, TypeScript, Vite, React Router, Tailwind CSS, shadcn/ui (Button, Dialog và Sheet), biểu đồ SVG dùng d3-shape và phông Be Vietnam Pro đóng gói cục bộ.
 
 ## Kiến trúc và phạm vi Web
 
@@ -28,7 +28,7 @@ Mở `http://localhost:5173`. Vite chuyển `/api/v1` tới Gateway tại `http:
 - **Quên mật khẩu** gọi `POST /auth/forgot-password`, `POST /auth/forgot-password/verify-otp` và `POST /auth/reset-password`. Web chỉ giữ mã đặt lại trong bộ nhớ của biểu mẫu. Không nhập mật khẩu Google vào đây.
 - **Đăng nhập bằng Google** chuyển trình duyệt tới `GET /auth/google`. Gateway xác thực với Google và chuyển về `/auth/callback?status=success`. Web kiểm tra lượt đăng nhập vừa mở trong tab, gọi `POST /auth/web/refresh` với cookie HttpOnly cùng nguồn và kiểm tra `GET /auth/me` trước khi hiển thị dữ liệu. Đăng xuất bằng `POST /auth/web/logout`. Web chỉ lưu thời điểm và đường dẫn trở về trong sessionStorage khi chuyển tới Google.
 - Gateway cần cấu hình `CORS_ORIGINS=http://localhost:5173` và `GOOGLE_CALLBACK_URL=http://localhost:5173/api/v1/auth/google/callback`. URL thứ hai phải khớp chính xác URI đã đăng ký với Google. Cấu hình gửi thư và bí mật OAuth chỉ đặt phía Gateway. Có thể đặt `VITE_GOOGLE_ENABLED=false` hoặc `VITE_OTP_ENABLED=false` để thông báo dịch vụ chưa sẵn sàng trên môi trường thử. Các cờ giao diện này không thay thế kiểm soát ở máy chủ.
-- **Phụ thuộc trước khi triển khai** — Gateway trên `develop` tại `efadc58` thiếu hai đường dẫn phiên Web của PR #33. Nhóm Gateway cần kiểm tra tạo hồ sơ người chơi, xác minh OTP bất đồng bộ, gửi lại mã, đặt lại mật khẩu và phản hồi khi trùng tài khoản trước khi đưa vào sử dụng. Bản Web này đã được thử với Gateway tương thích từ nhánh `feat/web-auth-google-otp`.
+- **Phụ thuộc trước khi triển khai** — Gateway trên `develop` tại `038c083` thiếu hai đường dẫn phiên Web của PR #33. Nhóm Gateway cần kiểm tra tạo hồ sơ người chơi, xác minh OTP bất đồng bộ, gửi lại mã, đặt lại mật khẩu và phản hồi khi trùng tài khoản trước khi đưa vào sử dụng. Bản Web này đã được thử với Gateway tương thích từ nhánh `feat/web-auth-google-otp`.
 
 ### Đăng nhập và nông trại
 
@@ -40,7 +40,7 @@ Mở `http://localhost:5173`. Vite chuyển `/api/v1` tới Gateway tại `http:
 
 ## Chạy bản thử riêng
 
-Chỉ dùng `npm run dev -- --mode demo` khi cần xem giao diện mẫu. Chế độ phát triển thông thường và bản build bỏ qua cờ cũ `VITE_ENABLE_MOCK`. Bản thử chạy độc lập với Docker và backend.
+Dùng `npm run dev -- --mode demo` để xem giao diện với tài khoản mẫu. Dùng `npm run dev -- --mode integration` để đăng nhập qua Gateway rồi thử [các công cụ quản trị](ADMIN.md) bằng dữ liệu mẫu tách biệt. Chế độ phát triển thông thường và bản build bỏ qua cờ cũ `VITE_ENABLE_MOCK`. Bản thử chạy độc lập với Docker và backend.
 
 Chọn thẻ tương ứng và bấm **Đăng nhập thử**. Không nhập mật khẩu hay mã xác thực thật. Thẻ chỉ đổi biểu mẫu và điền gợi ý, quyền đến từ tài khoản khớp email.
 
@@ -67,7 +67,7 @@ Chọn thẻ tương ứng và bấm **Đăng nhập thử**. Không nhập mậ
 | Người chơi | `/market`, `/market/rewards`, `/market/orders`, `/market/listings`, `/market/cart`, `/market/offers`, `/market/trades`, `/market/sensors`, `/market/help` |
 | Nông dân và Admin | `/dashboard` chuyển sang `/dashboard/sensors`. Các trang chung khác là `/admin/physical-plots`, `/admin/products`, `/admin/redemptions`. |
 | Riêng Nông dân | `/dashboard/help` |
-| Riêng Admin | `/admin`, `/admin/users`, `/admin/catalog`, `/admin/settings`, `/admin/help` |
+| Riêng Admin | `/admin`, `/admin/users`, `/admin/wallets`, `/admin/catalog`, `/admin/rewards`, `/admin/settings`, `/admin/devices`, `/admin/thresholds`, `/admin/logs`, `/admin/reports`, `/admin/resources`, `/admin/help` |
 
 Quyền ở `src/app/access.ts` áp dụng cho trang và menu. Tài khoản chỉ hợp lệ với status active và role player, farmer hoặc admin. Ngoài quyền trả 403, thiếu trang trả 404. Các tham số như `?plot=A-01` và `?order=CR-022` chỉ chọn trong dữ liệu đã lọc. Backend vẫn phải kiểm tra quyền từng API và từng đối tượng. Với BrowserRouter, máy chủ tệp tĩnh cần trả index.html cho URL giao diện khi truy cập trực tiếp hoặc F5. Giữ nguyên đường dẫn tài nguyên và API.
 

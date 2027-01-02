@@ -42,8 +42,15 @@ export const pages = {
   '/admin/redemptions': ['Đơn đổi thưởng', staff],
   '/admin': ['Tổng quan', admin],
   '/admin/users': ['Người dùng', admin],
-  '/admin/settings': ['Cấu hình', admin],
-  '/admin/catalog': ['Danh mục', admin],
+  '/admin/settings': ['Cấu hình game', admin],
+  '/admin/catalog': ['Cây trồng', admin],
+  '/admin/wallets': ['Ví Cronks', admin],
+  '/admin/rewards': ['Luật đổi thưởng', admin],
+  '/admin/thresholds': ['Ngưỡng cảm biến', admin],
+  '/admin/devices': ['Thiết bị', admin],
+  '/admin/logs': ['Nhật ký', admin],
+  '/admin/resources': ['Danh mục khác', admin],
+  '/admin/reports': ['Báo cáo', admin],
   '/admin/help': ['Hướng dẫn', admin],
 } as const
 export type Path = keyof typeof pages
@@ -53,10 +60,17 @@ export const navigation: Record<Role, Path[]> = {
   admin: [
     '/admin',
     '/admin/users',
+    '/admin/wallets',
+    '/admin/catalog',
+    '/admin/rewards',
+    '/admin/settings',
+    '/admin/devices',
+    '/admin/thresholds',
+    '/admin/logs',
     '/admin/redemptions',
     '/dashboard/sensors',
-    '/admin/settings',
-    '/admin/catalog',
+    '/admin/reports',
+    '/admin/resources',
   ],
 }
 export const knownPath = (path: string): path is Path => Object.hasOwn(pages, path)

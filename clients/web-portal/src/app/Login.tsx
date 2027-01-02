@@ -1,3 +1,5 @@
+import { Link, useLocation } from 'react-router-dom'
+import { isAdminPage } from '@/features/admin/routes'
 import { Password } from './auth/Fields'
 import { EmailFlow, type Mode } from './auth/EmailFlow'
 import { GoogleButton } from './auth/Google'
@@ -25,6 +27,9 @@ export default function Login(props: Props) {
   const [flow, setFlow] = useState<Mode>()
   const [email, setEmail] = useState('')
   const demo = !!props.accounts
+  const { search } = useLocation()
+  const next = new URLSearchParams(search).get('next')?.split(/[?#]/)[0]
+  const management = !demo && !!next && isAdminPage(next)
   return (
     <main className="login">
       <div className="land">
@@ -55,7 +60,22 @@ export default function Login(props: Props) {
       </div>
       <div className="login-right">
         <div className={props.accounts ? 'login-box' : 'login-box login-live'}>
-          <Brand />
+          {!demo && !flow ? (
+            <div className="auth-entry">
+              <Brand />
+              <Link to={management ? '/login' : '/login?next=%2Fadmin'}>
+                {management ? (
+                  'Về đăng nhập'
+                ) : (
+                  <>
+                    <ShieldCheck aria-hidden="true" /> Quản trị
+                  </>
+                )}
+              </Link>
+            </div>
+          ) : (
+            <Brand />
+          )}
           {flow && !demo ? (
             <EmailFlow
               mode={flow}
@@ -68,7 +88,8 @@ export default function Login(props: Props) {
             />
           ) : (
             <>
-              <h1>{copy[tab][0]}</h1>
+              <h1>{management ? 'Đăng nhập quản trị' : copy[tab][0]}</h1>
+              {management && <p>Dùng tài khoản đã được cấp quyền quản trị trên Cronks.</p>}
               {demo && <p>{copy[tab][1]}</p>}
               {props.accounts && (
                 <div className="tabs" role="group" aria-label="Loại tài khoản">
@@ -80,7 +101,8 @@ export default function Login(props: Props) {
                 </div>
               )}
               <Credentials
-                key={tab}
+                key={management ? 'admin' : tab}
+                management={management}
                 tab={tab}
                 {...props}
                 email={email}
@@ -95,6 +117,7 @@ export default function Login(props: Props) {
   )
 }
 function Credentials({
+  management,
   tab,
   accounts,
   onLogin,
@@ -103,6 +126,7 @@ function Credentials({
   onEmail,
   onStart,
 }: Props & {
+  management: boolean
   tab: number
   email: string
   onEmail: (v: string) => void
@@ -220,7 +244,9 @@ function Credentials({
         </Button>
       </fieldset>
       <div className="login-foot">
-        {tab === 0 ? (
+        {management ? (
+          'Quyền truy cập được kiểm tra sau khi đăng nhập.'
+        ) : tab === 0 ? (
           <>
             Chưa có tài khoản?{' '}
             <button

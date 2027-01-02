@@ -28,6 +28,7 @@ export type Trade = Line & {
 }
 export type Recipient = { name: string; phone: string; address: string; note: string }
 export type MarketState = {
+  admin: import('@/mock/admin').AdminState
   version: number
   balance: number
   inventory: Record<string, number>

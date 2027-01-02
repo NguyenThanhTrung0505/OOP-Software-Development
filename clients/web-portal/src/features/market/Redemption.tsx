@@ -34,7 +34,7 @@ export function Redemption({
   })
   const [submitted, submit] = useState(false)
   const errors = validateRecipient(recipient)
-  const limit = Math.min(available, demoLimit)
+  const limit = Math.min(available, crop.limit ?? demoLimit)
   const total = quantity * crop.cost
   return (
     <Modal
@@ -116,6 +116,7 @@ export function Redemption({
         <div className="between mt-2">
           Tổng điểm cần dùng <h2 className="text-primary">{coins(total)}</h2>
         </div>
+        {crop.ingredient && <p>Cần thêm {quantity*crop.ingredient.quantity} {crop.ingredient.name} từ kho ảo.</p>}
         {total > balance && <p role="alert">Bạn chỉ còn {coins(balance)}. Hãy giảm số phần.</p>}
         <div className="actions">
           <Button type="button" variant="outline" onClick={close}>

@@ -120,7 +120,9 @@ function ExportButton({ user, sample }: { user: User; sample?: Sample }) {
         <Download />
         Xuất báo cáo
       </Button>
-      {snapshot && <ExportDialog user={user} value={snapshot} close={() => setSnapshot(undefined)} />}
+      {snapshot && (
+        <ExportDialog user={user} value={snapshot} close={() => setSnapshot(undefined)} />
+      )}
     </>
   )
 }
@@ -201,6 +203,19 @@ export default function SensorPage({
   onExpired: () => void
 }) {
   const source = useMemo(() => simulation ?? gatewaySource(api), [api])
+  return <SensorView user={user} source={source} onExpired={onExpired} simulated={!!simulation} />
+}
+export function SensorView({
+  user,
+  source,
+  onExpired,
+  simulated,
+}: {
+  user: User
+  source: Source
+  onExpired: () => void
+  simulated: boolean
+}) {
   const [params, setParams] = useSearchParams()
   const plot = params.get('plot')
   const [metric, select] = useState<Metric>('temperature')
@@ -251,6 +266,20 @@ export default function SensorPage({
                   className={'live-dot ' + (reading.availability === 'stale' ? 'bg-amber-500' : '')}
                 />
                 Đo lúc {measured(reading.measuredAt)} · {availabilityNames[reading.availability]}
+                {reading.band && (
+                  <strong
+                    className={
+                      reading.band === 'critical'
+                        ? 'text-red-700'
+                        : reading.band === 'warn'
+                          ? 'text-amber-700'
+                          : 'text-primary'
+                    }
+                  >
+                    {' · '}
+                    {{ ok: 'Bình thường', warn: 'Cảnh báo', critical: 'Nguy hiểm' }[reading.band]}
+                  </strong>
+                )}
               </>
             ) : (
               'Chưa có số đo mới nhất'
@@ -341,7 +370,13 @@ export default function SensorPage({
           <ExportButton
             key={
               available
-                ? JSON.stringify([current?.id, current?.virtualPlotId, sample?.source, metric, period])
+                ? JSON.stringify([
+                    current?.id,
+                    current?.virtualPlotId,
+                    sample?.source,
+                    metric,
+                    period,
+                  ])
                 : 'none'
             }
             user={user}
@@ -461,12 +496,17 @@ export default function SensorPage({
         </>
       )}
       {list && gardens.length > 0 && (
-        <GardenList gardens={gardens} current={current?.id} choose={choose} close={() => show(false)} />
+        <GardenList
+          gardens={gardens}
+          current={current?.id}
+          choose={choose}
+          close={() => show(false)}
+        />
       )}
       <footer className="between mt-3">
         <div>
           <p className="text-sm">
-            {sourceNames[sample?.source ?? (simulation ? 'demo' : 'gateway')]} · Giờ Việt Nam (UTC+7)
+            {sourceNames[sample?.source ?? (simulated ? 'demo' : 'gateway')]} · Giờ Việt Nam (UTC+7)
           </p>
           {checked && (
             <small>
@@ -476,7 +516,12 @@ export default function SensorPage({
           )}
         </div>
         <div className="sensor-actions">
-          <Button variant="ghost" size="sm" aria-pressed={automatic} onClick={() => setAuto(!automatic)}>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-pressed={automatic}
+            onClick={() => setAuto(!automatic)}
+          >
             {automatic ? <Pause /> : <Play />}
             {automatic ? 'Tự động ' + pollSeconds + ' giây' : 'Đã tạm dừng'}
           </Button>
