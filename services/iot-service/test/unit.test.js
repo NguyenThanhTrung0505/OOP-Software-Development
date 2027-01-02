@@ -9,6 +9,7 @@ import {
 } from "../src/mqtt/telemetry.contract.js";
 import { toCsv } from "../src/services/export.format.js";
 import { createDevice, createRandom } from "../mock/simulator.js";
+import { alertLevel } from "../src/services/iot.service.js";
 
 const NOW = Date.parse("2026-12-24T08:00:00Z");
 const TOPIC = telemetryTopic("DEV-1");
@@ -144,4 +145,14 @@ test("status: chỉ nhận online/offline và device_code khớp topic", () => {
 
 test("CSV mở đầu bằng BOM để Excel đọc đúng tiếng Việt", () => {
     assert.ok(toCsv([]).startsWith("\uFEFFmeasured_at_utc,"));
+});
+
+test("alertLevel: biên thuộc mức nhẹ hơn, thiếu ngưỡng thì null", () => {
+    const t = { okMin: 20, okMax: 28, warnMin: 15, warnMax: 33 };
+    const cases = { 20: "ok", 28: "ok", 19.9: "warn", 15: "warn", 33: "warn", 14.9: "critical", 33.1: "critical" };
+    for (const [value, level] of Object.entries(cases)) assert.equal(alertLevel(Number(value), t), level, value);
+    assert.equal(alertLevel(99, { ...t, warnMin: null, warnMax: null }), "warn");
+    assert.equal(alertLevel(25, undefined), null);
+    assert.equal(alertLevel(0, { ...t, metric: "light" }), null); // ban đêm
+    assert.equal(alertLevel(99, { ...t, metric: "light" }), "critical");
 });

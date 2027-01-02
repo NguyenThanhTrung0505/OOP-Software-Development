@@ -19,6 +19,13 @@ LEFT JOIN cronks_core.physical_plots p ON p.code = s.code
 WHERE u.username = 'player_dev'
 ON CONFLICT (user_id, slot_index) DO NOTHING;
 
+-- Lô đang trồng ở hai ô thật để có ngưỡng cảnh báo. PLOT-B1 để trống để thử trường hợp chưa đánh giá.
+INSERT INTO cronks_core.crop_batches (physical_plot_id, crop_id, batch_code, planting_date, status)
+SELECT p.id, b.crop_id, b.code, current_date, 'growing'
+FROM (VALUES ('PLOT-A1', 1, 'DEV-A1'), ('PLOT-A2', 2, 'DEV-A2')) AS b(plot, crop_id, code)
+JOIN cronks_core.physical_plots p ON p.code = b.plot
+ON CONFLICT DO NOTHING;
+
 INSERT INTO cronks_core.player_inventory (user_id, kind, crop_id, quantity)
 SELECT u.id, 'seed', c.id, 10
 FROM cronks_core.users u CROSS JOIN cronks_core.crop_catalog c

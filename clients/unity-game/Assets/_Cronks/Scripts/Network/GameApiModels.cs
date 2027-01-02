@@ -89,6 +89,48 @@ namespace Cronks.Network
     }
 
     [Serializable]
+    public class LinkPlotRequest
+    {
+        public string physicalPlotId;
+    }
+
+    [Serializable]
+    public class PhysicalPlotData
+    {
+        public string id;
+        public string code;
+        public string name;
+    }
+
+    [Serializable]
+    public class GameProgressData
+    {
+        public int version;
+        public ProgressContent data;
+    }
+
+    /// <summary>Unity chỉ đọc và ghi khoá của mình, máy chủ giữ nguyên các khoá khác.</summary>
+    [Serializable]
+    public class ProgressContent
+    {
+        public UnityProgress unityGame;
+    }
+
+    [Serializable]
+    public class UnityProgress
+    {
+        public string selectedPlotId;
+    }
+
+    [Serializable]
+    public class SaveProgressRequest
+    {
+        public int version;
+        public ProgressContent data;
+        public string clientTime;
+    }
+
+    [Serializable]
     public class PlotLatestData
     {
         public string physicalPlotId;
@@ -105,6 +147,7 @@ namespace Cronks.Network
         public string unit;
         public string measuredAt;
         public string availability;
+        public string alertLevel; // rỗng khi máy chủ chưa đánh giá được
         public bool simulated;
     }
 }

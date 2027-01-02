@@ -47,6 +47,8 @@ curl -H "x-user-id: 10000000-0000-4000-8000-000000000001" -H "x-user-role: admin
 
 Số đo cũ hơn `game_config.iot_stale_after_sec` giây (mặc định 600) được trả là `stale`.
 
+`alertLevel` (`ok`, `warn`, `critical`) so số đo `live` với `sensor_thresholds` của giống đang trồng ở ô thật. Không đủ dữ liệu để đánh giá thì trả `null`. Ánh sáng dưới ngưỡng cũng trả `null`, vì không phân biệt được với ban đêm.
+
 ## Cấu hình
 
 Đặt trong `services/iot-service/.env`, tất cả đều có mặc định.

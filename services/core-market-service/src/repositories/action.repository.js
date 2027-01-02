@@ -23,6 +23,13 @@ const ActionRepository = {
         }).first();
     },
 
+    findGrowingBatch: async (physicalPlotId, tx = db) => {
+        return await tx.orm.cronks_core.CropBatch.where({
+            physicalPlotId,
+            status: "growing",
+        }).first();
+    },
+
     decrementSeed: async (userId, cropId, tx = db) => {
         return await tx.orm.cronks_core.PlayerInventory.where({
             userId,

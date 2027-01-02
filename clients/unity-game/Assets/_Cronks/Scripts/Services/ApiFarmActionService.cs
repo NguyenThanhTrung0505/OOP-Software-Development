@@ -12,7 +12,7 @@ namespace Cronks.Services
     /// OSD-18: IFarmActionService gọi API thật. Máy chủ giữ tiến trình chơi, client
     /// chỉ gửi ý định rồi tải lại /game/state.
     /// </summary>
-    public class ApiFarmActionService : IFarmActionService
+    public class ApiFarmActionService : IFarmActionService, IPlotLinkService
     {
         // Panel chi tiết và vòng đồng bộ cùng đọc một ô thì chỉ gọi API một lần.
         private static readonly TimeSpan SensorCacheTime = TimeSpan.FromSeconds(5);
@@ -123,11 +123,49 @@ namespace Cronks.Services
                 return Fail(GameApiMapper.ToErrorCode(e, request.action_type), e.Message);
             }
 
-            var result = new FarmActionResultDto
+            FarmActionResultDto result = await ReloadPlotAsync(request.virtual_plot_id);
+            result.yield_quantity = request.action_type == FarmActionType.Harvest ? done.quantity : 0;
+            if (result.updated_plot != null && request.crop_id.HasValue)
+                result.remaining_seed_count = CountItem("seed", request.crop_id.Value);
+            return result;
+        }
+
+        public async Task<List<LinkablePlotDto>> GetLinkablePlotsAsync()
+        {
+            var plots = await api.GetAsync<List<PhysicalPlotData>>(ApiEndpoints.PhysicalPlots);
+            return plots.Select(p => new LinkablePlotDto
             {
-                success = true,
-                yield_quantity = request.action_type == FarmActionType.Harvest ? done.quantity : 0
-            };
+                physical_plot_id = p.id,
+                name = string.IsNullOrEmpty(p.name) ? p.code : p.name
+            }).ToList();
+        }
+
+        public async Task<FarmActionResultDto> SetPlotLinkAsync(
+            string virtualPlotId, string physicalPlotId, string idempotencyKey)
+        {
+            bool link = !string.IsNullOrEmpty(physicalPlotId);
+            try
+            {
+                await api.SendWithKeyAsync<GamePlotData>(
+                    link ? "POST" : "DELETE",
+                    ApiEndpoints.PlotLink(virtualPlotId),
+                    link ? new LinkPlotRequest { physicalPlotId = physicalPlotId } : null,
+                    idempotencyKey);
+            }
+            catch (ApiException e)
+            {
+                string code = e.StatusCode == 422
+                    ? CronksErrorCodes.PlotNotReady
+                    : GameApiMapper.ToErrorCode(e, FarmActionType.Clear);
+                return Fail(code, e.Message);
+            }
+            return await ReloadPlotAsync(virtualPlotId);
+        }
+
+        /// <summary>Máy chủ đã lưu xong, tải lại /game/state để lấy ô vừa đổi.</summary>
+        private async Task<FarmActionResultDto> ReloadPlotAsync(string virtualPlotId)
+        {
+            var result = new FarmActionResultDto { success = true };
 
             try
             {
@@ -140,11 +178,9 @@ namespace Cronks.Services
                 return result;
             }
 
-            GamePlotData plot = state.plots.Find(p => p.id == request.virtual_plot_id);
+            GamePlotData plot = state.plots.Find(p => p.id == virtualPlotId);
             if (plot != null)
                 result.updated_plot = GameApiMapper.ToPlot(plot, utcNow());
-            if (request.crop_id.HasValue)
-                result.remaining_seed_count = CountItem("seed", request.crop_id.Value);
             return result;
         }
 

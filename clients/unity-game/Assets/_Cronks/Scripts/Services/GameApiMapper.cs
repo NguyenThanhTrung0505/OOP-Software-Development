@@ -74,8 +74,8 @@ namespace Cronks.Services
                     unit = NullIfEmpty(r.unit),
                     measured_at = hasValue ? NullIfEmpty(r.measuredAt) : null,
                     availability = availability,
-                    alert_level = AlertLevel.None,
-                    alert_unknown = true, // API chưa trả mức cảnh báo
+                    alert_level = ParseAlert(r.alertLevel),
+                    alert_unknown = string.IsNullOrEmpty(r.alertLevel),
                     simulated = r.simulated
                 });
             }
@@ -104,8 +104,9 @@ namespace Cronks.Services
                     unit = r.unit,
                     measured_at = r.measured_at,
                     availability = r.has_value ? DataAvailability.Stale : DataAvailability.NoData,
-                    alert_level = r.alert_level,
-                    alert_unknown = r.alert_unknown,
+                    // Số đo cũ không dùng để cảnh báo (GD-06).
+                    alert_level = AlertLevel.None,
+                    alert_unknown = true,
                     simulated = r.simulated
                 });
             }
@@ -128,6 +129,7 @@ namespace Cronks.Services
                 case 429: return CronksErrorCodes.LimitExceeded;
             }
 
+            if (e.Message.Contains("lô trồng thật")) return CronksErrorCodes.BatchCropMismatch;
             if (e.Message.Contains("hạt giống")) return CronksErrorCodes.NotEnoughItem;
             if (e.Message.Contains("Ô đất") || action == FarmActionType.Harvest)
                 return CronksErrorCodes.PlotNotReady;
@@ -179,6 +181,16 @@ namespace Cronks.Services
                 case "harvestable": return VirtualPlotStatus.Harvestable;
                 case "withered": return VirtualPlotStatus.Withered;
                 default: return VirtualPlotStatus.Empty;
+            }
+        }
+
+        private static AlertLevel ParseAlert(string value)
+        {
+            switch (value)
+            {
+                case "warn": return AlertLevel.Warn;
+                case "critical": return AlertLevel.Critical;
+                default: return AlertLevel.None;
             }
         }
 

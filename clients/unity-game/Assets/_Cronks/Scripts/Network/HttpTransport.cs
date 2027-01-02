@@ -12,6 +12,7 @@ namespace Cronks.Network
         public string Url;
         public string JsonBody;
         public string BearerToken;
+        public string IdempotencyKey;
         public int TimeoutSeconds;
     }
 
@@ -55,6 +56,9 @@ namespace Cronks.Network
                     web.SetRequestHeader(
                         "Authorization", "Bearer " + request.BearerToken);
                 }
+
+                if (!string.IsNullOrEmpty(request.IdempotencyKey))
+                    web.SetRequestHeader("Idempotency-Key", request.IdempotencyKey);
 
                 var done = new TaskCompletionSource<bool>();
                 try

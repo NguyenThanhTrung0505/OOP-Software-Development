@@ -899,7 +899,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lấy snapshot cài đặt/tutorial/vị trí (KHÔNG chứa coin, kho, cây) */
+        /**
+         * Lấy snapshot cài đặt/tutorial/vị trí (KHÔNG chứa coin, kho, cây)
+         * @description Chưa lưu lần nào thì trả `version = 0` và `data = {}`.
+         */
         get: {
             parameters: {
                 query?: never;
@@ -921,7 +924,11 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
             };
         };
-        /** Ghi snapshot, chống ghi đè bằng version */
+        /**
+         * Ghi snapshot, chống ghi đè bằng version
+         * @description `data` được gộp theo khoá cấp một: khoá có trong body thì thay, khoá khác giữ nguyên.
+         *     Web ghi vào `webPortal`, Unity ghi vào `unityGame`. Lần lưu đầu tiên gửi `version = 0`.
+         */
         put: {
             parameters: {
                 query?: never;
@@ -1005,6 +1012,7 @@ export interface paths {
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
+                422: components["responses"]["BusinessRule"];
             };
         };
         delete?: never;
@@ -1040,6 +1048,98 @@ export interface paths {
             };
             responses: {
                 /** @description Đã thu hoạch hoặc trả lại kết quả của lần gọi trước */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CoreActionEnvelope"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/game/actions/water-crop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tưới cây đang lớn hoặc đã chín
+         * @description Gửi lại cùng idempotencyKey sẽ trả lại kết quả đã lưu thay vì lặp thao tác.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["HarvestCropRequest"];
+                };
+            };
+            responses: {
+                /** @description Đã thực hiện hoặc trả lại kết quả của lần gọi trước */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CoreActionEnvelope"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/game/actions/clear-crop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dọn cây héo, đưa ô về trống
+         * @description Gửi lại cùng idempotencyKey sẽ trả lại kết quả đã lưu thay vì lặp thao tác.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["HarvestCropRequest"];
+                };
+            };
+            responses: {
+                /** @description Đã thực hiện hoặc trả lại kết quả của lần gọi trước */
                 200: {
                     headers: {
                         [name: string]: unknown;
@@ -1284,7 +1384,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Kết nối ô ảo (phải empty) với ô thật */
+        /**
+         * Kết nối ô ảo (phải empty) với ô thật
+         * @description Ô đã nối đúng ô thật đó thì trả 200 và không đổi gì, nên gửi lại luôn an toàn.
+         *     Sau khi nối, chỉ gieo được giống trùng `currentCropId` của ô thật (nếu có lô đang trồng).
+         */
         post: {
             parameters: {
                 query?: never;
@@ -1370,7 +1474,8 @@ export interface paths {
         };
         /**
          * Chỉ số cảm biến mới nhất của ô thật đã kết nối
-         * @description `plotId` là ID của **ô ảo** (xác nhận lại với S5, đang ghi "ID path cần xác nhận").
+         * @description `plotId` là ID của **ô thật** (DEC-20261216-04). Người chơi chỉ xem được ô thật đang liên kết
+         *     với ít nhất một ô ảo của mình, nông dân chỉ xem ô mình phụ trách, admin xem mọi ô.
          *     `availability` tính lúc đọc, độc lập với `deviceStatus`.
          */
         get: {
@@ -1398,6 +1503,124 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
                 403: components["responses"]["Forbidden"];
                 404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/iot/plots/{plotId}/readings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lịch sử một chỉ số của ô thật, lấy trung bình theo bucket
+         * @description `plotId` và quyền xem giống `/iot/plots/{plotId}/latest`. Khoảng thời gian là `[from, to)`.
+         *     `measuredAt` là thời điểm bắt đầu bucket. Bucket không có số đo thì không xuất hiện.
+         *     Trả trọn chuỗi trong một phản hồi, tối đa 10000 điểm (quá thì 400).
+         */
+        get: {
+            parameters: {
+                query: {
+                    metric: components["schemas"]["SensorMetric"];
+                    /** @description Mốc đầu, ISO 8601 (tính cả mốc này) */
+                    from: components["parameters"]["From"];
+                    /** @description Mốc cuối, ISO 8601 (không tính mốc này), phải sau `from` */
+                    to: components["parameters"]["To"];
+                    bucket?: "1m" | "15m" | "1h";
+                };
+                header?: never;
+                path: {
+                    plotId: components["parameters"]["PlotId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Chuỗi số đo tăng dần theo thời gian */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["PlotReadingHistory"];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/iot/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tải số đo gốc dạng CSV hoặc JSON (farmer, admin)
+         * @description Nông dân chỉ xuất được ô mình phụ trách, admin xuất được mọi ô, người chơi nhận 403.
+         *     Khoảng thời gian là `[from, to)`, giờ trong tệp là UTC.
+         *     Không có số đo thì trả 404. Quá 100000 số đo thì trả 422, không cắt bớt dữ liệu.
+         */
+        get: {
+            parameters: {
+                query: {
+                    format: "csv" | "json";
+                    /** @description Mốc đầu, ISO 8601 (tính cả mốc này) */
+                    from: components["parameters"]["From"];
+                    /** @description Mốc cuối, ISO 8601 (không tính mốc này), phải sau `from` */
+                    to: components["parameters"]["To"];
+                    /** @description ID ô thật. Bỏ trống để lấy mọi ô trong phạm vi của người gọi. */
+                    plotId?: string;
+                    /** @description Bỏ trống để lấy mọi chỉ số. */
+                    metric?: components["schemas"]["SensorMetric"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tệp tải xuống, không bọc trong envelope */
+                200: {
+                    headers: {
+                        "Content-Disposition"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        /**
+                         * @example measured_at_utc,plot_code,plot_name,device_code,metric,value,unit,quality,simulated
+                         *     2026-12-27T01:00:00.000Z,PLOT-A1,Luống A1,MOCK-A1-01,temperature,28.1,C,good,true
+                         */
+                        "text/csv": string;
+                        "application/json": components["schemas"]["SensorExport"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                422: components["responses"]["BusinessRule"];
             };
         };
         put?: never;
@@ -2120,6 +2343,8 @@ export interface components {
             /** @description Cây của batch đang growing (nếu có). Ô mapped chỉ được gieo đúng cây này. */
             currentCropId?: number | null;
         };
+        /** @enum {string} */
+        SensorMetric: "temperature" | "humidity" | "soil_moisture" | "light" | "ph" | "ec";
         SensorReading: {
             /** @enum {string} */
             metric: "temperature" | "humidity" | "soil_moisture" | "light" | "ph" | "ec";
@@ -2130,10 +2355,22 @@ export interface components {
             measuredAt?: string | null;
             /** @enum {string} */
             availability: "live" | "stale" | "no_data";
+            /**
+             * @description So với `sensor_thresholds` của giống đang trồng ở ô thật. null khi chưa đánh giá được:
+             *     số đo không live, ô không có lô đang trồng hoặc giống đó không có ngưỡng cho chỉ số này.
+             *     Ánh sáng dưới ngưỡng cũng là null vì không phân biệt được với ban đêm.
+             * @enum {string|null}
+             */
+            alertLevel?: "ok" | "warn" | "critical" | null;
+            /** @description Số đo từ thiết bị giả lập, giao diện phải gắn nhãn */
+            simulated?: boolean;
         };
         PlotLatestReadings: {
-            /** Format: uuid */
-            virtualPlotId: string;
+            /**
+             * Format: uuid
+             * @description Ô ảo của người gọi đang liên kết với ô thật này (slot nhỏ nhất). null với nông dân và admin.
+             */
+            virtualPlotId: string | null;
             /** Format: uuid */
             physicalPlotId: string;
             imageUrl?: string | null;
@@ -2143,6 +2380,50 @@ export interface components {
              */
             imageUpdatedAt?: string | null;
             readings: components["schemas"]["SensorReading"][];
+        };
+        PlotReadingHistory: {
+            /** Format: uuid */
+            virtualPlotId: string | null;
+            /** Format: uuid */
+            physicalPlotId: string;
+            metric: components["schemas"]["SensorMetric"];
+            /** @example % */
+            unit: string;
+            /** @enum {string} */
+            bucket: "1m" | "15m" | "1h";
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            readings: {
+                /** Format: date-time */
+                measuredAt: string;
+                value: number;
+                unit: string;
+                simulated: boolean;
+            }[];
+        };
+        SensorExport: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            /** @enum {string} */
+            timezone: "UTC";
+            count: number;
+            readings: {
+                /** Format: date-time */
+                measuredAt?: string;
+                plotCode?: string;
+                plotName?: string;
+                deviceCode?: string | null;
+                metric?: components["schemas"]["SensorMetric"];
+                value?: number;
+                unit?: string;
+                /** @enum {string} */
+                quality?: "good" | "suspect" | "estimated";
+                simulated?: boolean;
+            }[];
         };
     };
     responses: {
@@ -2265,6 +2546,10 @@ export interface components {
         Limit: number;
         Cursor: string;
         PlotId: string;
+        /** @description Mốc đầu, ISO 8601 (tính cả mốc này) */
+        From: string;
+        /** @description Mốc cuối, ISO 8601 (không tính mốc này), phải sau `from` */
+        To: string;
         QuestId: number;
     };
     requestBodies: never;

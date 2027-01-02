@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto";
 import { withTransaction } from "../prisma/withTransaction";
 import ActionRepository from "../repositories/action.repository";
-import { AppError } from "../common/helpers/errors.helper";
+import { AppError, UnprocessableError } from "../common/helpers/errors.helper";
 
 const ActionService = {
     plantCrop: async ({ userId, plotId, cropId, idempotencyKey }) => {
@@ -28,6 +28,19 @@ const ActionService = {
             const crop = await ActionRepository.findCropCatalog(cropId);
             if (!crop) {
                 throw new AppError("Loại cây trồng không tồn tại");
+            }
+
+            // Ô đã nối ô thật chỉ gieo được giống đang trồng ở đó.
+            const batch =
+                plot.physicalPlotId &&
+                (await ActionRepository.findGrowingBatch(
+                    plot.physicalPlotId,
+                    tx,
+                ));
+            if (batch && batch.cropId !== cropId) {
+                throw new UnprocessableError(
+                    "Giống cây không khớp với lô trồng thật",
+                );
             }
 
             const count = await ActionRepository.decrementSeed(

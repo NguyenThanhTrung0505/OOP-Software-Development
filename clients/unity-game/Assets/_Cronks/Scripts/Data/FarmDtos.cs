@@ -50,6 +50,14 @@ namespace Cronks.Data
         public List<SensorReadingDto> readings = new List<SensorReadingDto>();
     }
 
+    /// <summary>OSD-18: ô thật mà người chơi có thể kết nối.</summary>
+    [Serializable]
+    public class LinkablePlotDto
+    {
+        public string physical_plot_id;
+        public string name;
+    }
+
     /// <summary>
     /// Trạng thái một ô đất ảo (virtual_plots). Tách rõ slot_index (vị trí hiển thị) và virtual_plot_id (ID nghiệp vụ).
     /// </summary>

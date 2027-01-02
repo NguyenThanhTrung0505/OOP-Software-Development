@@ -40,6 +40,9 @@ namespace Cronks.Gameplay
                 controller = FindFirstObjectByType<FarmGameplayController>();
         }
 
+        /// <summary>Đọc IoT ngay ở khung hình sau, dùng khi vừa đổi kết nối ô thật.</summary>
+        public void RequestIotSync() => nextIotSync = 0f;
+
         private void OnEnable()
         {
             if (controller != null) controller.OnStateChanged += Render;

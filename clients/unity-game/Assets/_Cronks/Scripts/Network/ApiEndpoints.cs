@@ -36,6 +36,11 @@ namespace Cronks.Network
         public static string ClaimQuest(int questId) =>
             $"{Quests}/{questId}/claim";
 
+        public const string PhysicalPlots = "/iot/physical-plots?limit=100";
+
+        public static string PlotLink(string plotId) =>
+            $"{GamePlot(plotId)}/link-iot";
+
         /// <param name="physicalPlotId">ID của ô đất thật, không phải ô ảo.</param>
         public static string PlotSensors(string physicalPlotId) =>
             $"/iot/plots/{Uri.EscapeDataString(physicalPlotId)}/latest";

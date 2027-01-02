@@ -39,6 +39,7 @@ namespace Cronks.UI
         private Text _iotAvailabilityText;
         private Text _iotReadingsText;
         private Image _iotCardBg;
+        private PlotLinkRowUI _linkRow;
 
         private bool _isHiddenByUser;
 
@@ -223,6 +224,8 @@ namespace Cronks.UI
             _iotAvailabilityText = CronksUiFactory.CreateText("IotAvailability", iotCard, "", 17, new Color(0.95f, 0.90f, 0.55f), FontStyle.Bold);
             _iotAvailabilityText.gameObject.AddComponent<LayoutElement>().preferredHeight = 66f;
 
+            _linkRow = PlotLinkRowUI.Create(iotCard, gameplayController);
+
             _iotReadingsText = CronksUiFactory.CreateText("IotReadings", iotCard, "", 17, new Color(0.90f, 0.94f, 0.98f), FontStyle.Normal, TextAnchor.UpperLeft);
             _iotReadingsText.gameObject.AddComponent<LayoutElement>().flexibleHeight = 1f;
         }
@@ -297,6 +300,7 @@ namespace Cronks.UI
             CronksUiFactory.SetButtonLabel(_plantTomatoBtn, $"Gieo {gameplayController.CropName(2, "Cà chua")} ({gameplayController.TomatoSeeds})");
 
             // Khối 2: Dữ liệu IoT thật tách biệt
+            _linkRow.Show(d);
             if (!isLinked)
             {
                 _iotCardBg.color = new Color(0.13f, 0.14f, 0.16f, 1f);
@@ -340,7 +344,7 @@ namespace Cronks.UI
                         ? new Color(0.30f, 0.23f, 0.08f, 1f)
                         : new Color(0.10f, 0.16f, 0.24f, 1f);
 
-            bool alertUnknown = phys.readings != null && phys.readings.Exists(r => r.alert_unknown);
+            bool alertUnknown = phys.readings == null || phys.readings.TrueForAll(r => r.alert_unknown);
             _iotAvailabilityText.text =
                 $"Ô thật: {phys.plot_name}\n" +
                 $"Trạng thái: {CronksErrorMapper.ToVietnameseAvailability(overallAvail)}  |  Cảnh báo: {(alertUnknown ? "Chưa đánh giá" : CronksErrorMapper.ToVietnameseAlert(worstAlert))}";
@@ -364,8 +368,7 @@ namespace Cronks.UI
                 }
             }
 
-            sb.AppendLine();
-            sb.AppendLine("* Độ ẩm đất vườn thật tách biệt hoàn toàn với Nước cây ảo (Water).");
+            sb.AppendLine("* Độ ẩm đất vườn thật khác với Nước cây ảo.");
             _iotReadingsText.text = sb.ToString();
         }
     }

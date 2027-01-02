@@ -48,6 +48,8 @@ namespace Cronks.Gameplay
             ApplyPlotsToViews(plots);
 
             gameObject.AddComponent<FarmRealtimeSync>();
+            if (FarmService is ApiFarmActionService)
+                gameObject.AddComponent<FarmProgressSync>();
             IsBound = true;
             Debug.Log($"[OSD-15] Bound {_plotViews.Count} plots. " +
                       $"Slot 0 ID={(_plotViews.Count > 0 ? _plotViews[0].VirtualPlotId : "N/A")}, " +

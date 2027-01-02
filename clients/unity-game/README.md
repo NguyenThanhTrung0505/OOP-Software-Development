@@ -120,7 +120,11 @@ Implemented features (using `MockFarmActionService` behind `IFarmActionService` 
 
 - A new account gets 6 empty plots and starter seeds on its first `/game/state` call.
 
-Limitations: `/game/progress` and `link-iot` are not implemented on the backend, so only plots linked in the database show IoT data. `/iot/plots/{id}/latest` does not return an alert level, so the panel shows "Chưa đánh giá".
+- The selected plot is saved through `/game/progress` (key `unityGame`) and selected again on the next start. The server merges top-level keys, so the web portal's `webPortal` key is kept.
+- An empty plot can be linked to a real plot, or unlinked, from the IoT card in the plot panel. A linked plot only accepts the crop growing on the real plot.
+- Alert levels come from `alertLevel` in `/iot/plots/{id}/latest`. "Chưa đánh giá" means the real plot has no growing batch, no thresholds or no live data.
+
+Limitations: the server does not run crop ticks yet, so water and health do not drop over time and alerts do not change crop growth.
 
 To test, run this at the repository root, then play from `LoginScene` with `player_dev` / `Cronks@123`:
 

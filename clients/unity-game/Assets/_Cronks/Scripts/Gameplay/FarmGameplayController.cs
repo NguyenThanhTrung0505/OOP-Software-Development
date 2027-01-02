@@ -268,6 +268,48 @@ namespace Cronks.Gameplay
             NotifyStateChanged();
         }
 
+        /// <summary>OSD-18: chỉ API thật cho chọn ô thật để kết nối.</summary>
+        public bool CanLinkPlots => sceneBinder != null && sceneBinder.FarmService is IPlotLinkService;
+
+        public Task<List<LinkablePlotDto>> GetLinkablePlotsAsync() =>
+            ((IPlotLinkService)sceneBinder.FarmService).GetLinkablePlotsAsync();
+
+        /// <summary>OSD-18: nối ô đang chọn với ô thật, null để ngắt.</summary>
+        public async Task SetSelectedPlotLinkAsync(string physicalPlotId)
+        {
+            PlotView selected = SelectedPlot;
+            if (IsRequestPending || !CanLinkPlots || selected == null || selected.CurrentData == null) return;
+
+            IsRequestPending = true;
+            LastActionFailed = false;
+            LastErrorCode = null;
+            LastStatusMessage = "Đang đổi kết nối ô thật...";
+            NotifyStateChanged();
+            try
+            {
+                FarmActionResultDto result = await ((IPlotLinkService)sceneBinder.FarmService)
+                    .SetPlotLinkAsync(selected.VirtualPlotId, physicalPlotId, Guid.NewGuid().ToString());
+                if (!result.success)
+                {
+                    LastActionFailed = true;
+                    LastErrorCode = result.error_code;
+                    LastStatusMessage = $"[{result.error_code}] {CronksErrorMapper.ToVietnameseError(result.error_code)}";
+                    Debug.LogWarning($"[OSD-18] Link failed: {result.error_code} - {result.error_message}");
+                    return;
+                }
+
+                if (result.updated_plot != null) selected.BindData(result.updated_plot);
+                LastStatusMessage = physicalPlotId == null ? "Đã ngắt kết nối ô thật." : "Đã kết nối ô thật.";
+                var sync = sceneBinder.GetComponent<FarmRealtimeSync>();
+                if (sync != null) sync.RequestIotSync();
+            }
+            finally
+            {
+                IsRequestPending = false;
+                NotifyStateChanged();
+            }
+        }
+
         /// <summary>OSD-18: tên cây theo máy chủ, chế độ Mock dùng tên mặc định.</summary>
         public string CropName(int cropId, string fallback) =>
             (sceneBinder != null ? sceneBinder.FarmService as ApiFarmActionService : null)

@@ -53,7 +53,7 @@ namespace Cronks.Tests
         private static HttpResponse Sensors(string availability) => Ok(
             "{\"physicalPlotId\":\"" + PhysicalId + "\",\"imageUrl\":null,\"readings\":[" +
             "{\"metric\":\"temperature\",\"value\":27.5,\"unit\":\"C\"," +
-            "\"measuredAt\":\"2026-12-31T08:29:50.000Z\",\"availability\":\"" + availability + "\",\"simulated\":true}," +
+            "\"measuredAt\":\"2026-12-31T08:29:50.000Z\",\"availability\":\"" + availability + "\",\"alertLevel\":\"warn\",\"simulated\":true}," +
             "{\"metric\":\"humidity\",\"value\":null,\"unit\":null,\"measuredAt\":null," +
             "\"availability\":\"no_data\",\"simulated\":false}," +
             "{\"metric\":\"metric_moi\",\"value\":1,\"unit\":\"x\",\"availability\":\"live\"}]}");
@@ -157,6 +157,7 @@ namespace Cronks.Tests
         [TestCase(400, "Không đủ hạt giống", CronksErrorCodes.NotEnoughItem)]
         [TestCase(400, "Ô đất không hợp lệ hoặc chưa trống", CronksErrorCodes.PlotNotReady)]
         [TestCase(400, "Loại cây trồng không tồn tại", CronksErrorCodes.ValidationError)]
+        [TestCase(422, "Giống cây không khớp với lô trồng thật", CronksErrorCodes.BatchCropMismatch)]
         [TestCase(403, "", CronksErrorCodes.Forbidden)]
         [TestCase(500, "chi tiết nội bộ", CronksErrorCodes.ServerError)]
         public async Task Plant_MapsServerErrors(int status, string message, string expected)
@@ -191,7 +192,9 @@ namespace Cronks.Tests
             Assert.AreEqual(27.5, info.readings[0].value);
             Assert.AreEqual("2026-12-31T08:29:50.000Z", info.readings[0].measured_at);
             Assert.IsTrue(info.readings[0].simulated);
-            Assert.IsTrue(info.readings[0].alert_unknown);
+            Assert.AreEqual(AlertLevel.Warn, info.readings[0].alert_level);
+            Assert.IsFalse(info.readings[0].alert_unknown);
+            Assert.IsTrue(info.readings[1].alert_unknown);
             Assert.IsFalse(info.readings[1].has_value);
             Assert.AreEqual(DataAvailability.NoData, info.readings[1].availability);
         }
@@ -210,10 +213,89 @@ namespace Cronks.Tests
             Assert.AreEqual(2, http.Requests.Count);
             Assert.AreEqual(DataAvailability.Stale, info.readings[0].availability);
             Assert.AreEqual(27.5, info.readings[0].value);
+            Assert.IsTrue(info.readings[0].alert_unknown);
 
             now = now.AddSeconds(15);
             Always(FakeTransport.Error(403, ""));
             Assert.IsNull(await service.GetPhysicalPlotLatestAsync(PhysicalId));
+        }
+
+        [Test]
+        public async Task Link_SendsKeyAndBody_ThenReloadsState()
+        {
+            http.Handler = r => Task.FromResult(r.Method == "GET" ? State() : Ok("{\"id\":\"x\"}"));
+            FarmActionResultDto linked = await service.SetPlotLinkAsync(PlotId, PhysicalId, "k4");
+            await service.SetPlotLinkAsync(PlotId, null, "k5");
+
+            Assert.IsTrue(linked.success);
+            Assert.AreEqual(PhysicalId, linked.updated_plot.physical_plot_id);
+            Assert.AreEqual("POST", http.Requests[0].Method);
+            Assert.AreEqual("http://test/game/plots/" + PlotId + "/link-iot", http.Requests[0].Url);
+            Assert.AreEqual("{\"physicalPlotId\":\"" + PhysicalId + "\"}", http.Requests[0].JsonBody);
+            Assert.AreEqual("k4", http.Requests[0].IdempotencyKey);
+            Assert.AreEqual("DELETE", http.Requests[2].Method);
+            Assert.IsNull(http.Requests[2].JsonBody);
+            Assert.AreEqual("k5", http.Requests[2].IdempotencyKey);
+
+            Always(FakeTransport.Error(422, "Ô thật này không cho phép kết nối"));
+            Assert.AreEqual(
+                CronksErrorCodes.PlotNotReady,
+                (await service.SetPlotLinkAsync(PlotId, PhysicalId, "k6")).error_code);
+        }
+
+        [Test]
+        public async Task LinkablePlots_AreReadFromList()
+        {
+            Always(Ok("[{\"id\":\"p1\",\"code\":\"A1\",\"name\":\"Luống A1\"},{\"id\":\"p2\",\"code\":\"A2\",\"name\":null}]"));
+            List<LinkablePlotDto> plots = await service.GetLinkablePlotsAsync();
+            Assert.AreEqual("Luống A1", plots[0].name);
+            Assert.AreEqual("A2", plots[1].name);
+        }
+
+        private GameProgressService Progress()
+        {
+            var session = new TokenSession(new MemoryTokenStore());
+            session.Begin(new AuthTokens { accessToken = "a", refreshToken = "r" }, false);
+            return new GameProgressService(new ApiClient(http, session, "http://test"));
+        }
+
+        private static HttpResponse Saved(int version, string plotId) => Ok(
+            "{\"version\":" + version + ",\"data\":{\"webPortal\":{}" +
+            (plotId == null ? "" : ",\"unityGame\":{\"selectedPlotId\":\"" + plotId + "\"}") + "}}");
+
+        [Test]
+        public async Task Progress_FirstSave_SendsVersionZero_AndSkipsUnchanged()
+        {
+            http.Handler = r => Task.FromResult(r.Method == "GET" ? Saved(0, null) : Saved(1, PlotId));
+            GameProgressService progress = Progress();
+            await progress.LoadAsync();
+            Assert.IsNull(progress.SavedPlotId);
+
+            await progress.SaveSelectedPlotAsync(PlotId);
+            Assert.AreEqual(PlotId, progress.SavedPlotId);
+            StringAssert.StartsWith(
+                "{\"version\":0,\"data\":{\"unityGame\":{\"selectedPlotId\":\"" + PlotId + "\"}},\"clientTime\":",
+                http.Requests[1].JsonBody);
+
+            await progress.SaveSelectedPlotAsync(PlotId);
+            Assert.AreEqual(2, http.Requests.Count);
+        }
+
+        [Test]
+        public async Task Progress_Conflict_ReloadsVersion_ThenRetriesOnce()
+        {
+            int version = 3;
+            http.Handler = r =>
+            {
+                if (r.Method == "GET") return Task.FromResult(Saved(version++, null));
+                return Task.FromResult(r.JsonBody.StartsWith("{\"version\":4,")
+                    ? Saved(5, PlotId)
+                    : FakeTransport.Error(409, "x"));
+            };
+            GameProgressService progress = Progress();
+            await progress.SaveSelectedPlotAsync(PlotId);
+            Assert.AreEqual(PlotId, progress.SavedPlotId);
+            Assert.AreEqual(4, http.Requests.Count);
         }
 
         [Test]

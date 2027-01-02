@@ -68,6 +68,17 @@ export const createIotRepository = (db) => {
                 [plotId],
             ),
 
+        // Ngưỡng theo giống đang trồng ở ô thật. Không có lô đang trồng thì rỗng.
+        thresholds: (plotId) =>
+            rows(
+                `SELECT t.metric, t.ok_min::float8 AS "okMin", t.ok_max::float8 AS "okMax",
+                        t.warn_min::float8 AS "warnMin", t.warn_max::float8 AS "warnMax"
+                 FROM cronks_core.sensor_thresholds t
+                 JOIN cronks_core.crop_batches b ON b.crop_id = t.crop_id
+                 WHERE b.physical_plot_id = $1 AND b.status = 'growing'`,
+                [plotId],
+            ),
+
         history: (plotId, { metric, from, to }, bucketSec) =>
             rows(
                 `SELECT time_bucket(make_interval(secs => $5), r.time) AS "measuredAt",
