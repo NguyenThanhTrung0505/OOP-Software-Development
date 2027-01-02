@@ -21,6 +21,7 @@ export const plantCropSchema = z.object({
         .strict(),
 });
 
+// Tưới, thu hoạch và dọn cây héo dùng chung body.
 export const harvestCropSchema = z.object({
     body: z
         .object({

@@ -127,14 +127,21 @@ namespace Cronks.UI
             if (gameplayController == null) return;
 
             _playerText.text = $"Nông dân Cronks  |  Cấp {gameplayController.PlayerLevel}";
+            string crop1 = gameplayController.CropName(1, "Cà rốt");
+            string crop2 = gameplayController.CropName(2, "Cà chua");
             _inventoryText.text =
-                $"Hạt giống: Cà rốt {gameplayController.CarrotSeeds} · Cà chua {gameplayController.TomatoSeeds}   |   " +
-                $"Nông sản: Cà rốt {gameplayController.CarrotProduce} · Cà chua {gameplayController.TomatoProduce}";
+                $"Hạt giống: {crop1} {gameplayController.CarrotSeeds} · {crop2} {gameplayController.TomatoSeeds}   |   " +
+                $"Nông sản: {crop1} {gameplayController.CarrotProduce} · {crop2} {gameplayController.TomatoProduce}";
 
             if (gameplayController.IsRequestPending)
             {
                 _syncBadgeBg.color = new Color(0.75f, 0.52f, 0.08f, 1f);
                 _syncBadgeText.text = "Đang đồng bộ...";
+            }
+            else if (gameplayController.IsOffline)
+            {
+                _syncBadgeBg.color = new Color(0.55f, 0.14f, 0.14f, 1f);
+                _syncBadgeText.text = "Mất kết nối";
             }
             else
             {

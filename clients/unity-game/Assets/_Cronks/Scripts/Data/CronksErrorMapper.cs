@@ -29,6 +29,7 @@ namespace Cronks.Data
                 CronksErrorCodes.InvalidTransition => "Chuyển trạng thái không hợp lệ.",
                 CronksErrorCodes.NetworkError => "Mất kết nối mạng. Thao tác chưa được xác nhận — có thể thử lại cùng khóa.",
                 CronksErrorCodes.RequestTimeout => "Quá thời gian phản hồi. Bạn có thể thử lại cùng thao tác.",
+                CronksErrorCodes.ServerError => "Máy chủ đang gặp sự cố. Vui lòng thử lại sau.",
                 CronksErrorCodes.BatchCropMismatch => "Giống cây không khớp với lô trồng thật đang hoạt động trên ô IoT này.",
                 _ => $"Thao tác thất bại (mã lỗi: {errorCode})."
             };

@@ -18,5 +18,15 @@ actionRouter.post(
     validate(harvestCropSchema),
     ActionController.harvestCrop,
 );
+actionRouter.post(
+    "/water-crop",
+    validate(harvestCropSchema),
+    ActionController.waterCrop,
+);
+actionRouter.post(
+    "/clear-crop",
+    validate(harvestCropSchema),
+    ActionController.clearCrop,
+);
 
 export default actionRouter;

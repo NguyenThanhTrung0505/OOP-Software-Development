@@ -109,8 +109,26 @@ describe("GET /plots/{plotId}/latest", () => {
             unit: null,
             measuredAt: null,
             availability: "no_data",
+            alertLevel: null,
             simulated: false,
         });
+        assert.equal(by.temperature.alertLevel, null); // ô không có lô đang trồng
+    });
+    test("alertLevel theo ngưỡng của giống đang trồng, chỉ tính số đo live", async () => {
+        const grown = await fx.plot();
+        const device = await fx.device(grown, { metrics: ["temperature", "humidity", "light"] });
+        await fx.batch(grown, [
+            ["temperature", 20, 28, 15, 33],
+            ["humidity", 50, 80, 40, 90],
+        ]);
+        await fx.latest(device, "temperature", 10, 30);
+        await fx.latest(device, "humidity", 86400, 99, "%");
+        await fx.latest(device, "light", 10, 500, "lux");
+        const { body } = await get(admin, `/plots/${grown.id}/latest`);
+        assert.deepEqual(
+            Object.fromEntries(body.data.readings.map((r) => [r.metric, r.alertLevel])),
+            { temperature: "warn", humidity: null, light: null },
+        );
     });
     test("nông dân không có ô ảo nên virtualPlotId là null", async () => {
         assert.equal((await get(farmer, `/plots/${plot.id}/latest`)).body.data.virtualPlotId, null);

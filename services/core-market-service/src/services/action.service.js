@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto";
 import { withTransaction } from "../prisma/withTransaction";
 import ActionRepository from "../repositories/action.repository";
-import { AppError } from "../common/helpers/errors.helper";
+import { AppError, UnprocessableError } from "../common/helpers/errors.helper";
 
 const ActionService = {
     plantCrop: async ({ userId, plotId, cropId, idempotencyKey }) => {
@@ -28,6 +28,19 @@ const ActionService = {
             const crop = await ActionRepository.findCropCatalog(cropId);
             if (!crop) {
                 throw new AppError("Loại cây trồng không tồn tại");
+            }
+
+            // Ô đã nối ô thật chỉ gieo được giống đang trồng ở đó.
+            const batch =
+                plot.physicalPlotId &&
+                (await ActionRepository.findGrowingBatch(
+                    plot.physicalPlotId,
+                    tx,
+                ));
+            if (batch && batch.cropId !== cropId) {
+                throw new UnprocessableError(
+                    "Giống cây không khớp với lô trồng thật",
+                );
             }
 
             const count = await ActionRepository.decrementSeed(
@@ -122,6 +135,7 @@ const ActionService = {
                 plotId,
                 userId,
                 "harvestable",
+                tx,
             );
             if (!claimed) {
                 throw new AppError("Ô đất đã được thu hoạch");
@@ -131,6 +145,7 @@ const ActionService = {
                 userId,
                 crop.id,
                 quantity,
+                tx,
             );
             // Ghi lịch sử túi đồ
             await ActionRepository.createInventoryLedger(
@@ -167,6 +182,93 @@ const ActionService = {
                 inventoryQuantity: inventory.quantity,
                 actionId: action.id.toString(),
             };
+        });
+    },
+
+    waterCrop: async ({ userId, plotId, idempotencyKey }) => {
+        return await withTransaction(async (tx) => {
+            const existing = await ActionRepository.farmingAction(
+                userId,
+                idempotencyKey,
+                tx,
+            );
+            if (existing) return existing.payload;
+
+            // Tưới được khi cây đang lớn hoặc đã chín (GD-07).
+            const plot =
+                (await ActionRepository.waterPlot(
+                    plotId,
+                    userId,
+                    "growing",
+                    tx,
+                )) ||
+                (await ActionRepository.waterPlot(
+                    plotId,
+                    userId,
+                    "harvestable",
+                    tx,
+                ));
+            if (!plot) {
+                throw new AppError("Ô đất không có cây để tưới");
+            }
+            const { cropId } = plot;
+
+            const payload = { plotId, status: plot.status };
+            await ActionRepository.createFarmingAction(
+                userId,
+                plotId,
+                "water",
+                cropId,
+                1,
+                idempotencyKey,
+                payload,
+                tx,
+            );
+            return payload;
+        });
+    },
+
+    clearCrop: async ({ userId, plotId, idempotencyKey }) => {
+        return await withTransaction(async (tx) => {
+            const existing = await ActionRepository.farmingAction(
+                userId,
+                idempotencyKey,
+                tx,
+            );
+            if (existing) return existing.payload;
+
+            const withered = await ActionRepository.findVirtualPlot(
+                plotId,
+                userId,
+                "withered",
+                tx,
+            );
+            // Giữ liên kết ô thật sau khi dọn (GD-04).
+            const plot =
+                withered &&
+                (await ActionRepository.clainmCrop(
+                    plotId,
+                    userId,
+                    "withered",
+                    tx,
+                ));
+            if (!plot) {
+                throw new AppError("Ô đất không có cây héo để dọn");
+            }
+            const { cropId } = withered;
+
+            const payload = { plotId, status: plot.status };
+            await ActionRepository.createFarmingAction(
+                userId,
+                plotId,
+                "clear",
+                cropId,
+                1,
+                idempotencyKey,
+                payload,
+                tx,
+            );
+            return payload;
         });
     },
 };

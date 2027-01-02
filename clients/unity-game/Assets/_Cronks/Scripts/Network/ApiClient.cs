@@ -48,6 +48,12 @@ namespace Cronks.Network
             SendAuthorizedAsync<T>(
                 UnityWebRequest.kHttpVerbPUT, path, body, cancellation);
 
+        /// <summary>POST hoặc DELETE có header Idempotency-Key. Gửi lại phải giữ nguyên key.</summary>
+        public Task<T> SendWithKeyAsync<T>(
+            string method, string path, object body, string idempotencyKey,
+            CancellationToken cancellation = default) =>
+            SendAuthorizedAsync<T>(method, path, body, cancellation, idempotencyKey);
+
         /// <summary>Gọi endpoint công khai, không gắn token.</summary>
         public Task<T> PostPublicAsync<T>(
             string path, object body, CancellationToken cancellation = default) =>
@@ -78,7 +84,8 @@ namespace Cronks.Network
                 default);
 
         private async Task<T> SendAuthorizedAsync<T>(
-            string method, string path, object body, CancellationToken cancellation)
+            string method, string path, object body, CancellationToken cancellation,
+            string idempotencyKey = null)
         {
             if (!Session.HasSession)
                 throw new ApiException(401);
@@ -95,7 +102,8 @@ namespace Cronks.Network
 
             try
             {
-                return await SendAsync<T>(method, path, body, usedToken, cancellation);
+                return await SendAsync<T>(
+                    method, path, body, usedToken, cancellation, idempotencyKey);
             }
             catch (ApiException e) when (e.StatusCode == 401)
             {
@@ -112,7 +120,7 @@ namespace Cronks.Network
             try
             {
                 return await SendAsync<T>(
-                    method, path, body, Session.AccessToken, cancellation);
+                    method, path, body, Session.AccessToken, cancellation, idempotencyKey);
             }
             catch (ApiException e) when (e.StatusCode == 401)
             {
@@ -158,7 +166,8 @@ namespace Cronks.Network
             string path,
             object body,
             string bearer,
-            CancellationToken cancellation)
+            CancellationToken cancellation,
+            string idempotencyKey = null)
         {
             HttpResponse response = await transport.SendAsync(
                 new HttpRequest
@@ -167,6 +176,7 @@ namespace Cronks.Network
                     Url = baseUrl + path,
                     JsonBody = body == null ? null : JsonUtility.ToJson(body),
                     BearerToken = bearer,
+                    IdempotencyKey = idempotencyKey,
                     TimeoutSeconds = timeoutSeconds
                 },
                 cancellation);

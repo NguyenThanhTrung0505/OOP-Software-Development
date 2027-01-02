@@ -5,6 +5,7 @@ import { USER_ROLE } from "../common/constant/app.constant";
 import { getUserHelper } from "../common/helpers/getUser.helper";
 import actionRouter from "./action.routes";
 import inventoryRouter from "./inventory.routes";
+import progressRouter from "./progress.routes";
 import stateRouter from "./state.routes";
 
 const rootRouter = Router();
@@ -19,6 +20,7 @@ rootRouter.use(getUserHelper());
 // game
 rootRouter.use(authorizeRoles(USER_ROLE.p));
 rootRouter.use("/game/state", stateRouter);
+rootRouter.use("/game/progress", progressRouter);
 rootRouter.use("/game/plots", plotRouter);
 rootRouter.use("/game/actions", actionRouter);
 rootRouter.use("/game/inventory", inventoryRouter);

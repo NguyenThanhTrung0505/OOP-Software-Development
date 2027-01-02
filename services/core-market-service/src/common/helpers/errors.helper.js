@@ -46,7 +46,7 @@ export class NotFoundError extends AppError {
 export class ConflictError extends AppError {
     constructor(message = "Dữ liệu bị trùng lặp hoặc xung đột trạng thái") {
         super(message);
-        this.statusCode = statusCodes.ConflictError;
+        this.statusCode = statusCodes.CONFLICT;
         this.errors = "CONFLICT";
     }
 }
@@ -54,7 +54,7 @@ export class ConflictError extends AppError {
 export class UnprocessableError extends AppError {
     constructor(message = "Không thỏa điều kiện nghiệp vụ") {
         super(message);
-        this.statusCode = statusCodes.UnprocessableError;
+        this.statusCode = statusCodes.UNPROCESSABLE_ENTITY;
         this.errors = "UNPROCESSABLE_ENTITY";
     }
 }

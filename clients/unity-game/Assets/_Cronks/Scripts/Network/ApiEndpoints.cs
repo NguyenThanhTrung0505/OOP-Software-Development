@@ -20,6 +20,8 @@ namespace Cronks.Network
         public const string GameProgress = "/game/progress";
         public const string PlantCrop = "/game/actions/plant-crop";
         public const string HarvestCrop = "/game/actions/harvest-crop";
+        public const string WaterCrop = "/game/actions/water-crop";
+        public const string ClearCrop = "/game/actions/clear-crop";
 
         public const string Crops = "/catalog/crops";
         public const string Quests = "/quests";
@@ -33,6 +35,11 @@ namespace Cronks.Network
 
         public static string ClaimQuest(int questId) =>
             $"{Quests}/{questId}/claim";
+
+        public const string PhysicalPlots = "/iot/physical-plots?limit=100";
+
+        public static string PlotLink(string plotId) =>
+            $"{GamePlot(plotId)}/link-iot";
 
         /// <param name="physicalPlotId">ID của ô đất thật, không phải ô ảo.</param>
         public static string PlotSensors(string physicalPlotId) =>

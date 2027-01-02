@@ -23,6 +23,13 @@ const ActionRepository = {
         }).first();
     },
 
+    findGrowingBatch: async (physicalPlotId, tx = db) => {
+        return await tx.orm.cronks_core.CropBatch.where({
+            physicalPlotId,
+            status: "growing",
+        }).first();
+    },
+
     decrementSeed: async (userId, cropId, tx = db) => {
         return await tx.orm.cronks_core.PlayerInventory.where({
             userId,
@@ -157,13 +164,29 @@ const ActionRepository = {
     },
 
     updateCropInventory: async (userId, cropId, quantity, tx = db) => {
-        return await tx.orm.cronks_core.PlayerInventory.upsert({
-            create: { userId, kind: "produce", cropId, quantity },
-            update: (p, { fns }) => ({
-                quantity: fns.add(p.quantity, quantity),
-            }),
-            conflictOn: { userId, kind: "produce", cropId },
+        // upsert chỉ nhận giá trị thuần nên không cộng dồn được bằng fns.add.
+        const updated = await tx.orm.cronks_core.PlayerInventory.where({
+            userId,
+            cropId,
+            kind: "produce",
+        }).updateFirst((p, { fns }) => ({
+            quantity: fns.add(p.quantity, quantity),
+        }));
+        if (updated) return updated;
+        return await tx.orm.cronks_core.PlayerInventory.create({
+            userId,
+            kind: "produce",
+            cropId,
+            quantity,
         });
+    },
+
+    waterPlot: async (id, userId, status, tx = db) => {
+        return await tx.orm.cronks_core.VirtualPlot.where({
+            id,
+            userId,
+            status,
+        }).updateFirst({ waterLevel: 100, lastWateredAt: new Date() });
     },
 };
 

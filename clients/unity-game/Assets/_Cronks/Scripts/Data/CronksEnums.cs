@@ -79,6 +79,7 @@ namespace Cronks.Data
         // Client/Mock transport & TBD business error codes (chờ đối chiếu OpenAPI)
         public const string NetworkError = "CLIENT_NETWORK_ERROR";
         public const string RequestTimeout = "CLIENT_TIMEOUT";
+        public const string ServerError = "SERVER_ERROR";
         public const string BatchCropMismatch = "BATCH_CROP_MISMATCH"; // TBD trong OpenAPI
     }
 
