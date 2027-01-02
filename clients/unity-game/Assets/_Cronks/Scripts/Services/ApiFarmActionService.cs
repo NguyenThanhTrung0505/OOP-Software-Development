@@ -238,6 +238,16 @@ namespace Cronks.Services
             state = loaded;
         }
 
+        /// <summary>OSD-71: tên trong hồ sơ người chơi, null nếu chưa tải được.</summary>
+        public string PlayerName
+        {
+            get
+            {
+                string name = state?.profile?.displayName;
+                return string.IsNullOrWhiteSpace(name) ? null : name;
+            }
+        }
+
         /// <summary>Tên cây theo máy chủ, null nếu túi đồ chưa có cây này.</summary>
         public string GetCropName(int cropId)
         {

@@ -126,7 +126,7 @@ namespace Cronks.UI
         {
             if (gameplayController == null) return;
 
-            _playerText.text = $"Nông dân Cronks  |  Cấp {gameplayController.PlayerLevel}";
+            _playerText.text = $"{gameplayController.PlayerName}  |  Cấp {gameplayController.PlayerLevel}";
             string crop1 = gameplayController.CropName(1, "Cà rốt");
             string crop2 = gameplayController.CropName(2, "Cà chua");
             _inventoryText.text =

@@ -168,6 +168,34 @@ namespace Cronks.Tests
             Assert.AreEqual(expected, result.error_code);
         }
 
+        [TestCase(CronksErrorCodes.NetworkError, true)]
+        [TestCase(CronksErrorCodes.ServerError, true)]
+        [TestCase(CronksErrorCodes.PlotNotReady, false)]
+        public void Retry_ReusesKey_OnlyWhenResultIsUnknown(string errorCode, bool sameKey)
+        {
+            var keys = new ActionKeyTracker();
+            string first = keys.KeyFor(Request(FarmActionType.Plant, 1));
+            keys.Report(
+                Request(FarmActionType.Plant, 1), first,
+                new FarmActionResultDto { success = false, error_code = errorCode });
+
+            Assert.AreEqual(sameKey, keys.KeyFor(Request(FarmActionType.Plant, 1)) == first);
+            Assert.AreNotEqual(first, keys.KeyFor(Request(FarmActionType.Plant, 2)));
+            Assert.AreNotEqual(first, keys.KeyFor(Request(FarmActionType.Water)));
+
+            keys.Reset();
+            Assert.AreNotEqual(first, keys.KeyFor(Request(FarmActionType.Plant, 1)));
+        }
+
+        [Test]
+        public async Task PlayerName_ComesFromServerProfile()
+        {
+            Assert.IsNull(service.PlayerName);
+            Always(State());
+            await service.GetPlotsAsync();
+            Assert.AreEqual("An", service.PlayerName);
+        }
+
         [Test]
         public async Task LateOldState_DoesNotOverwriteNewerState()
         {

@@ -55,6 +55,7 @@ namespace Cronks.Gameplay
 
         private FarmActionRequestDto _lastRequest;
         private string _lastIdempotencyKey;
+        private readonly ActionKeyTracker _actionKeys = new ActionKeyTracker();
 
         private void Awake()
         {
@@ -135,7 +136,7 @@ namespace Cronks.Gameplay
                 action_type = actionType,
                 crop_id = cropId
             };
-            string key = Guid.NewGuid().ToString();
+            string key = _actionKeys.KeyFor(req);
 
             _lastRequest = req;
             _lastIdempotencyKey = key;
@@ -168,6 +169,7 @@ namespace Cronks.Gameplay
             try
             {
                 FarmActionResultDto result = await sceneBinder.FarmService.ExecuteActionAsync(req, idempotencyKey);
+                _actionKeys.Report(req, idempotencyKey, result);
 
                 if (!result.success)
                 {
@@ -252,6 +254,7 @@ namespace Cronks.Gameplay
         public async Task ApplySyncedPlotsAsync(List<VirtualPlotDto> plots)
         {
             IsOffline = false;
+            _actionKeys.Reset(); // Đã thấy trạng thái thật, không cần gửi lại yêu cầu cũ.
             sceneBinder.ApplyPlotsToViews(plots);
             await RefreshInventorySummaryAsync();
             NotifyStateChanged();
@@ -309,6 +312,11 @@ namespace Cronks.Gameplay
                 NotifyStateChanged();
             }
         }
+
+        /// <summary>OSD-71: tên người chơi theo máy chủ, chế độ Mock dùng tên mặc định.</summary>
+        public string PlayerName =>
+            (sceneBinder != null ? sceneBinder.FarmService as ApiFarmActionService : null)
+                ?.PlayerName ?? "Nông dân Cronks";
 
         /// <summary>OSD-18: tên cây theo máy chủ, chế độ Mock dùng tên mặc định.</summary>
         public string CropName(int cropId, string fallback) =>

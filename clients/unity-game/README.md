@@ -134,6 +134,13 @@ powershell -ExecutionPolicy Bypass -File scripts\dev-osd18.ps1
 
 Set `Environment` to `Mock` in `Resources/ApiConfig` to play without a backend.
 
+## OSD-71 - Live Auth & Game Save (Unity)
+
+- If the network drops or the server returns 5xx, pressing the same action again reuses its `Idempotency-Key` (`ActionKeyTracker`), so an action that was already saved is not applied twice.
+- The HUD shows the player name from `/game/state`.
+- `GatewayApiTests` (EditMode) and `LoginToFarmTests` (PlayMode) call the real Gateway. They are explicit: run `scripts\dev-osd18.ps1`, then select and run them manually.
+- These tests plant real crops. They use `player_dev`, or the account in the `CRONKS_TEST_USER` environment variable (password `Cronks@123`).
+
 ## Getting Started
 
 1. Open Unity Hub.
